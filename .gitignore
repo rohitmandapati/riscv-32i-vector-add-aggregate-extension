@@ -1,0 +1,60 @@
+
+# Vivado generated directories
+*.cache/
+*.gen/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.tmp/
+.Xil/
+xsim.dir/
+ip_cache/
+webtalk/
+
+# Logs and journals
+*.log
+*.jou
+*.str
+*.backup
+*.backup.*
+*.dmp
+*.pb
+hs_err_pid*
+
+# Simulation outputs
+*.wdb
+*.wcfg.bak
+*.vcd
+*.vpd
+*.fst
+*.wlf
+*.saif
+
+# Synthesis and implementation outputs
+*.dcp
+*.bit
+*.bin
+*.ltx
+*.mcs
+*.prm
+*.rpt
+*.rpx
+*.nky
+*.ngc
+*.ncd
+*.edf
+*.edif
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*.swo
+*~
+*.lock
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
