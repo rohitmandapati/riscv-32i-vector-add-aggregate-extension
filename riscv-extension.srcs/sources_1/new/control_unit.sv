@@ -1,7 +1,23 @@
 
 `timescale 1ns / 1ps
 
-module control_unit (
+// ----------------------------------------------------------------------------
+// Indexed-reduction extension (CS391R1 final project), enabled by REDSUM_EN.
+// Encodings use the RISC-V custom-0 major opcode 0001011 (R-type layout):
+//   cfgtab rs1          funct7=0000000 rs2=00000 funct3=000 rd=00000
+//       TABBASE <- x[rs1]; invalidates the table-value cache.
+//   redsum rd, rs1, rs2 funct7=0000000          funct3=001
+//       rd <- sum_{i=0}^{x[rs2]-1} MEM32[TABBASE + 4*MEM32[x[rs1] + 4*i]]
+//       (modulo 2^32). Blocking: no other instruction runs until it finishes.
+// See docs/ISA_EXTENSION.md for operand, reset and error semantics.
+// With REDSUM_EN=0 the custom-0 opcode is an illegal instruction exactly as in
+// the original design, and no other behaviour changes.
+// CACHE_ENTRIES=0 -> no cache (configuration B); 16/32/64 -> configuration C.
+// ----------------------------------------------------------------------------
+module control_unit #(
+    parameter bit REDSUM_EN     = 1'b1,
+    parameter int CACHE_ENTRIES = 0
+)(
     input wire clk,
     input wire rst,
     output wire error,
@@ -48,22 +64,41 @@ module control_unit (
     reg [31:0] pc;
     
     // we have to maintain a state for the instruction now
-    localparam READY      = 3'd0;
-    localparam FETCHING   = 3'd1;
-    localparam EXECUTE    = 3'd2;
-    localparam HALT       = 3'd3;
-    localparam LOAD_ADDR  = 3'd4;
-    localparam LOAD_WAIT  = 3'd5;
-    localparam STORE_REQ  = 3'd6;
-    localparam STORE_RESP = 3'd7;
+    localparam READY      = 4'd0;
+    localparam FETCHING   = 4'd1;
+    localparam EXECUTE    = 4'd2;
+    localparam HALT       = 4'd3;
+    localparam LOAD_ADDR  = 4'd4;
+    localparam LOAD_WAIT  = 4'd5;
+    localparam STORE_REQ  = 4'd6;
+    localparam STORE_RESP = 4'd7;
+    // redsum sequencer states (only reachable when REDSUM_EN=1)
+    localparam RS_IDX_ADDR = 4'd8;   // AR for index word  MEM32[ptr]
+    localparam RS_IDX_WAIT = 4'd9;   // R  for index word (+cache lookup)
+    localparam RS_TAB_ADDR = 4'd10;  // AR for table word  MEM32[TABBASE+4*idx]
+    localparam RS_TAB_WAIT = 4'd11;  // R  for table word, accumulate, fill
+    localparam RS_DONE     = 4'd12;  // write rd, pc += 4
     
-    reg [2:0] state;
+    reg [3:0] state;
     reg aw_done;
     reg w_done;
     
-    assign araddr = (state == LOAD_ADDR) ? {mem_addr[19:2], 2'b00} : pc[19:0];
-    assign arvalid = ((state == READY) || (state == LOAD_ADDR)) && !rst;
-    assign rready = (state == FETCHING) || (state == LOAD_WAIT);
+    // redsum datapath registers
+    reg [31:0] tab_base;     // set by cfgtab, cleared by reset
+    reg [31:0] rs_ptr;       // address of the next index word
+    reg [31:0] rs_cnt;       // elements remaining
+    reg [31:0] rs_acc;       // running modular sum
+    reg [31:0] rs_tab_addr;  // byte address of the pending table word
+    reg [31:0] rs_idx;       // index of the pending table word (cache fill key)
+
+    assign araddr = (state == LOAD_ADDR)   ? {mem_addr[19:2], 2'b00} :
+                    (state == RS_IDX_ADDR) ? {rs_ptr[19:2], 2'b00} :
+                    (state == RS_TAB_ADDR) ? {rs_tab_addr[19:2], 2'b00} :
+                                             pc[19:0];
+    assign arvalid = ((state == READY) || (state == LOAD_ADDR) ||
+                      (state == RS_IDX_ADDR) || (state == RS_TAB_ADDR)) && !rst;
+    assign rready = (state == FETCHING) || (state == LOAD_WAIT) ||
+                    (state == RS_IDX_WAIT) || (state == RS_TAB_WAIT);
     assign awaddr = {mem_addr[19:2], 2'b00};
     assign wdata = reg_read_2 << (mem_addr[1:0] * 8);
     assign awvalid = (state == STORE_REQ) && !aw_done;
@@ -115,12 +150,16 @@ module control_unit (
     reg writes_register;  
     reg decode_error;
     reg branch_taken; // beq/bne/blt/bge
+    reg is_cfgtab;
+    reg is_redsum;
 
     wire [31:0] alu_result;
 
     assign alu_op2 = use_imm ? immediate : reg_read_2;
-    assign reg_write = (state == LOAD_WAIT) ? load_data : (use_lui ? lui_value : alu_result);
-    assign reg_we = ((state == EXECUTE) && writes_register && !decode_error && !alu_error) || ((state == LOAD_WAIT) && rvalid && rready && rresp == 2'b00);
+    assign reg_write = (state == RS_DONE) ? rs_acc :
+                       (state == LOAD_WAIT) ? load_data : (use_lui ? lui_value : alu_result);
+    assign reg_we = ((state == EXECUTE) && writes_register && !decode_error && !alu_error) || ((state == LOAD_WAIT) && rvalid && rready && rresp == 2'b00) ||
+                    (state == RS_DONE);
     
     register_file #(
         .NUM_REG(32),
@@ -167,6 +206,8 @@ module control_unit (
         use_lui = 0;
         writes_register = 0;
         decode_error = 0;        
+        is_cfgtab = 0;
+        is_redsum = 0;
 
         case (opcode)
             7'b0110011: begin // r type encoding (takes two registers)
@@ -230,6 +271,17 @@ module control_unit (
                 if (funct3 != 3'b000 && funct3 != 3'b001 && funct3 != 3'b100 && funct3 != 3'b101)
                     decode_error = 1;
             end
+
+            7'b0001011: begin // custom-0: cfgtab / redsum (rd written in RS_DONE)
+                if (!REDSUM_EN || funct7 != 7'b0000000)
+                    decode_error = 1;
+                else if (funct3 == 3'b000 && rd_sel == 5'd0 && rs2_sel == 5'd0)
+                    is_cfgtab = 1;
+                else if (funct3 == 3'b001)
+                    is_redsum = 1;
+                else
+                    decode_error = 1;
+            end
             
             default: begin
                 decode_error = 1;
@@ -246,6 +298,12 @@ module control_unit (
             error_reg <= 0;
             aw_done <= 0;
             w_done <= 0;
+            tab_base <= 0;
+            rs_ptr <= 0;
+            rs_cnt <= 0;
+            rs_acc <= 0;
+            rs_tab_addr <= 0;
+            rs_idx <= 0;
         end
     
         else begin
@@ -276,6 +334,24 @@ module control_unit (
                     else if (decode_error || alu_error) begin
                         error_reg <= 1;
                         state <= HALT;
+                    end
+                    else if (is_cfgtab) begin // cache invalidation is driven combinationally
+                        tab_base <= reg_read_1;
+                        pc <= pc + 4;
+                        state <= READY;
+                    end
+                    else if (is_redsum) begin
+                        // operands are latched here, so rd may overlap rs1/rs2
+                        if (reg_read_1[1:0] != 2'b00 || tab_base[1:0] != 2'b00) begin
+                            error_reg <= 1;   // misaligned index list or table
+                            state <= HALT;
+                        end
+                        else begin
+                            rs_ptr <= reg_read_1;
+                            rs_cnt <= reg_read_2;
+                            rs_acc <= 0;
+                            state  <= (reg_read_2 == 0) ? RS_DONE : RS_IDX_ADDR;
+                        end
                     end
                     else if (opcode == 7'b0000011) begin // load instruction
                         state <= LOAD_ADDR;
@@ -338,6 +414,56 @@ module control_unit (
                     end
                 end
     
+                RS_IDX_ADDR: begin
+                    if (arvalid && arready)
+                        state <= RS_IDX_WAIT;
+                end
+
+                RS_IDX_WAIT: begin
+                    if (rvalid && rready) begin
+                        if (rresp != 2'b00) begin
+                            error_reg <= 1;
+                            state <= HALT;
+                        end
+                        else begin
+                            rs_ptr      <= rs_ptr + 4;
+                            rs_idx      <= rdata;
+                            rs_tab_addr <= tab_base + {rdata[29:0], 2'b00};
+                            if (cache_hit) begin   // table read skipped
+                                rs_acc <= rs_acc + cache_data;
+                                rs_cnt <= rs_cnt - 1;
+                                state  <= (rs_cnt == 1) ? RS_DONE : RS_IDX_ADDR;
+                            end
+                            else
+                                state <= RS_TAB_ADDR;
+                        end
+                    end
+                end
+
+                RS_TAB_ADDR: begin
+                    if (arvalid && arready)
+                        state <= RS_TAB_WAIT;
+                end
+
+                RS_TAB_WAIT: begin
+                    if (rvalid && rready) begin
+                        if (rresp != 2'b00) begin
+                            error_reg <= 1;
+                            state <= HALT;
+                        end
+                        else begin
+                            rs_acc <= rs_acc + rdata;
+                            rs_cnt <= rs_cnt - 1;
+                            state  <= (rs_cnt == 1) ? RS_DONE : RS_IDX_ADDR;
+                        end
+                    end
+                end
+
+                RS_DONE: begin   // rd <- rs_acc via reg_we/reg_write above
+                    pc <= pc + 4;
+                    state <= READY;
+                end
+
                 HALT: begin
                     state <= HALT;
                 end
@@ -351,6 +477,26 @@ module control_unit (
         end
     end
     
+    // optional table-value cache (configuration C)
+    wire        cache_hit;
+    wire [31:0] cache_data;
+    wire        cache_inval = (state == EXECUTE) && is_cfgtab && !decode_error;
+    wire        cache_fill  = (state == RS_TAB_WAIT) && rvalid && rready && (rresp == 2'b00);
+
+    generate
+        if (REDSUM_EN && CACHE_ENTRIES > 0) begin : g_cache
+            redsum_cache #(.ENTRIES(CACHE_ENTRIES), .KEY_W(18)) table_cache (
+                .clk(clk), .rst(rst), .inval(cache_inval),
+                .lookup_idx(rdata), .hit(cache_hit), .hit_data(cache_data),
+                .fill_en(cache_fill), .fill_idx(rs_idx), .fill_data(rdata)
+            );
+        end
+        else begin : g_nocache
+            assign cache_hit  = 1'b0;
+            assign cache_data = 32'h0;
+        end
+    endgenerate
+
     // loads
     wire [31:0] shifted_data;
     reg [31:0] load_data;

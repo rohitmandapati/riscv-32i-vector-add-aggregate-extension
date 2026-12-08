@@ -1,0 +1,6 @@
+config,clb_luts,lut_as_logic,lut_as_memory,clb_regs,bram_tiles,dsps,wns_synth_ns,wns_route_ns,tns_route_ns,failing_endpoints,unconstrained_report,est_fmax_mhz,status
+orig,1311,1311,0,1057,0,0,5.887,3.695,0.000,0,orig_check_timing_route.rpt,158.6,ok
+B,1493,1493,0,1179,0,0,5.616,2.926,0.000,0,B_check_timing_route.rpt,141.4,ok
+C16,1592,1564,28,1209,0,0,5.615,3.540,0.000,0,C16_check_timing_route.rpt,154.8,ok
+C32,1616,1588,28,1225,0,0,5.615,3.717,0.000,0,C32_check_timing_route.rpt,159.2,ok
+C64,1683,1627,56,1257,0,0,5.615,3.668,0.000,0,C64_check_timing_route.rpt,157.9,ok

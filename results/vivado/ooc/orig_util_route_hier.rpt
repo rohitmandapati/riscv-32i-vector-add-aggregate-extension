@@ -1,0 +1,31 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+------------------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.1 (lin64) Build 6140274 Wed May 21 22:58:25 MDT 2025
+| Date         : Mon Dec  7 23:04:21 2026
+| Host         : cs730-test4.bu.edu running 64-bit unknown
+| Command      : report_utilization -hierarchical -file /home/r/rinatr/redsum_vivado_check/cs391r1_redsum/results/vivado/ooc/orig_util_route_hier.rpt
+| Design       : control_unit
+| Device       : xck26-sfvc784-2LV-c
+| Speed File   : -2LV
+| Design State : Routed
+------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++------------------+---------------+------------+------------+---------+------+------+--------+--------+------+------------+
+|     Instance     |     Module    | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | URAM | DSP Blocks |
++------------------+---------------+------------+------------+---------+------+------+--------+--------+------+------------+
+| control_unit     |         (top) |       1311 |       1311 |       0 |    0 | 1057 |      0 |      0 |    0 |          0 |
+|   (control_unit) |         (top) |         54 |         54 |       0 |    0 |   65 |      0 |      0 |    0 |          0 |
+|   registers      | register_file |       1259 |       1259 |       0 |    0 |  992 |      0 |      0 |    0 |          0 |
++------------------+---------------+------------+------------+---------+------+------+--------+--------+------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+
