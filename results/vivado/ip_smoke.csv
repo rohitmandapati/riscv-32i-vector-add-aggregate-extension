@@ -1,0 +1,4 @@
+name,variant,pass,cycles,behav_cycles,cycles_minus_behav,instrs,ar_fetch,behav_ar_fetch,ar_idx,ar_tab,behav_ar_tab,cache_hits,behav_cache_hits,error,x10,expect,vivado,watchdog,fail_reason
+smoke_orig_hub_16,orig,1,356,357,-1,96,96,96,16,16,16,0,0,0,87d4fee7,87d4fee7,2025.1,none,
+smoke_B_hub_16,B,1,96,97,-1,9,9,9,16,16,16,0,0,0,87d4fee7,87d4fee7,2025.1,none,
+smoke_C16_hub_16,C16,1,92,93,-1,9,9,9,16,14,14,2,2,0,87d4fee7,87d4fee7,2025.1,none,

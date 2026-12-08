@@ -1,0 +1,23 @@
+measurement audit, sources a11c69d
+PASS VCD re-derivation orig/A_unroll16/hub/N=40: cycles 867/867, instrs 234/234, fetch 234/234, idx 40/40, tab 40/40, hits 0/0
+PASS   boundary orig/A_unroll16/hub/N=40: first counted edge t=55 ns is 1st edge after reset release; last counted cycle state=2 (2=EXECUTE of EBREAK); first AR handshake in counted cycle 2 (cycle 1 = memory model's registered ARREADY leaving reset)
+PASS   store completes before EBREAK orig/A_unroll16/hub/N=40: B handshake in cycle 864, EBREAK fetched in cycle 865; MEM[0x8000]=0x0efcd203 == x10
+PASS VCD re-derivation B/B_redsum/hub/N=40: cycles 193/193, instrs 9/9, fetch 9/9, idx 40/40, tab 40/40, hits 0/0
+PASS   boundary B/B_redsum/hub/N=40: first counted edge t=55 ns is 1st edge after reset release; last counted cycle state=2 (2=EXECUTE of EBREAK); first AR handshake in counted cycle 2 (cycle 1 = memory model's registered ARREADY leaving reset)
+PASS   store completes before EBREAK B/B_redsum/hub/N=40: B handshake in cycle 190, EBREAK fetched in cycle 191; MEM[0x8000]=0x0efcd203 == x10
+PASS VCD re-derivation C16/B_redsum/hub/N=40: cycles 179/179, instrs 9/9, fetch 9/9, idx 40/40, tab 33/33, hits 7/7
+PASS   boundary C16/B_redsum/hub/N=40: first counted edge t=55 ns is 1st edge after reset release; last counted cycle state=2 (2=EXECUTE of EBREAK); first AR handshake in counted cycle 2 (cycle 1 = memory model's registered ARREADY leaving reset)
+PASS   store completes before EBREAK C16/B_redsum/hub/N=40: B handshake in cycle 176, EBREAK fetched in cycle 177; MEM[0x8000]=0x0efcd203 == x10
+PASS VCD re-derivation C16/B_redsum/powerlaw/N=40/stall: cycles 276/276, instrs 9/9, fetch 9/9, idx 40/40, tab 35/35, hits 5/5
+PASS   boundary C16/B_redsum/powerlaw/N=40/stall: first counted edge t=55 ns is 1st edge after reset release; last counted cycle state=2 (2=EXECUTE of EBREAK); first AR handshake in counted cycle 4 (cycle 1 = memory model's registered ARREADY leaving reset)
+PASS   store completes before EBREAK C16/B_redsum/powerlaw/N=40/stall: B handshake in cycle 273, EBREAK fetched in cycle 274; MEM[0x8000]=0x8ddae196 == x10
+PASS VCD re-derivation orig/A_unroll16/uniform/N=17/stall: cycles 520/520, instrs 103/103, fetch 103/103, idx 17/17, tab 17/17, hits 0/0
+PASS   boundary orig/A_unroll16/uniform/N=17/stall: first counted edge t=55 ns is 1st edge after reset release; last counted cycle state=2 (2=EXECUTE of EBREAK); first AR handshake in counted cycle 2 (cycle 1 = memory model's registered ARREADY leaving reset)
+PASS   store completes before EBREAK orig/A_unroll16/uniform/N=17/stall: B handshake in cycle 517, EBREAK fetched in cycle 518; MEM[0x8000]=0x1bab88f4 == x10
+PASS raw-row invariants on 1980 bench rows (correctness, AR==R, fetch==instructions, idx reads==N, table reads==N-hits, hits+misses==N, hits==Python model, 1 store)
+PASS exact cycle model [pg078ish] matches all 990 rows: cycles = 5 (start-up + one store) + 3*instructions + 2*data_reads + 1*redsum_completions  (=> each cache hit saves exactly 2 cycles = one table read; a miss costs the same as configuration B)
+PASS exact cycle model [slow] matches all 990 rows: cycles = 6 (start-up + one store) + 6*instructions + 5*data_reads + 1*redsum_completions  (=> each cache hit saves exactly 5 cycles = one table read; a miss costs the same as configuration B)
+PASS summary.json recomputed from raw CSV (held-out seeds only, means of 3 seeds): max abs diff 0.00e+00
+PASS README headline table equals summary.json (N=1024, pg078ish, held-out)
+seed sets present: [('heldout', 101), ('heldout', 102), ('heldout', 103), ('primary', 1), ('primary', 2), ('primary', 3)]; reported numbers use held-out only; A unroll factor was chosen on primary seeds (EXPERIMENT_LOG E3)
+ALL PASS

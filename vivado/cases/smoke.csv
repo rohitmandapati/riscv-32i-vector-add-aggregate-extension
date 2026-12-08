@@ -1,0 +1,4 @@
+name,variant,hex,redsum_en,cache_entries,expect,load_words,behav_cycles,behav_ar_fetch,behav_ar_idx,behav_ar_tab,behav_cache_hits
+smoke_orig_hub_16,orig,A_unroll16_hub_16_101.hex,0,0,87d4fee7,8194,357,96,16,16,0
+smoke_B_hub_16,B,B_redsum_hub_16_101.hex,1,0,87d4fee7,8194,97,9,16,16,0
+smoke_C16_hub_16,C16,B_redsum_hub_16_101.hex,1,16,87d4fee7,8194,93,9,16,14,2
