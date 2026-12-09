@@ -104,7 +104,9 @@ With the `pg078ish` memory timing, each element costs 4 cycles (2 per AXI
 read) and a cache hit costs 2 cycles. A miss costs the same as configuration
 B, because the lookup is combinational on `rdata` in `RS_IDX_WAIT`. That path
 (rdata → 16:1 mux and tag compare → 32-bit add) is the one to watch in
-timing reports. It has **not** been timed yet; see AUDIT.md.
+timing reports. In the CPU-only OOC implementation its worst path has
+4.694–5.106 ns slack for C16–C64 at 10 ns and is not critical (assumed
+2 ns input delay; see `results/vivado_summary.md`).
 
 ## Cache (configuration C, `CACHE_ENTRIES` = 16/32/64)
 

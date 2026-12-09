@@ -1,219 +1,222 @@
-# Indexed-reduction extension for an RV32I-subset CPU (CS391R1 final project)
+# Indexed reduction on an RV32I-subset CPU (CS391R1 final project)
 
-This project accelerates GNN-style neighbour aggregation,
-`sum = Σ table[indices[i]]` (mod 2^32), on Rohit's multi-cycle RV32I-subset
-CPU. It adds two custom instructions, `cfgtab` and `redsum`
-([spec](docs/ISA_EXTENSION.md)), plus an optional direct-mapped cache of table
-values. Three configurations are compared:
+GNN-style neighbour aggregation, `sum = Σ table[indices[i]]` (mod 2^32), on
+Rohit Mandapati's multi-cycle RV32I-subset CPU with an AXI4-Lite memory
+interface. The repository holds two extensions of that CPU. Both use the
+custom-0 opcode (0x0B) and share `control_unit.sv`:
 
-* **A**: optimised scalar software on the **unmodified** CPU.
-* **B**: `cfgtab` + `redsum`, without a cache.
-* **C16/C32/C64**: the same instructions with a 16-, 32- or 64-entry cache.
+| extension | instructions | configurations | documentation |
+| --- | --- | --- | --- |
+| Single-feature indexed reduction with optional table-value cache | `cfgtab`, `redsum` (funct3 0, 1) | A (scalar software on the original CPU), B (no cache), C16/C32/C64 (16/32/64-entry direct-mapped cache) | [docs/ISA_EXTENSION.md](docs/ISA_EXTENSION.md), this README |
+| Four-feature aggregation (`VECTOR_EN=1`, default 0) | `cfgout`, `redsum4` (funct3 2, 3) | A4, S4, W4, P4 | [docs/GNN4_EXTENSION.md](docs/GNN4_EXTENSION.md), `results/gnn4/` |
 
-Start with [AUDIT.md](AUDIT.md), which covers the source state, the
-supported ISA, missing files and deviations. Then see
-[EXPERIMENT_LOG.md](EXPERIMENT_LOG.md), [results/summary.md](results/summary.md)
-and [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md) and [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
+## Team
 
-> **Evidence levels. Keep them apart.**
-> 1. **Verilator + behavioral AXI4-Lite memory model**: all regressions and
->    the 1,980-run benchmark (multi-seed). The headline below comes from here.
-> 2. **AMD-IP functional simulation** (Vivado 2025.1 xsim with the real
->    `axi_bram_ctrl_0`): 3 smoke + 21 benchmark cases, seed 101 only,
->    orig/B/C16 only. The same 8 cases for C32/C64 are prepared
->    (`vivado/run_ip_cache_sizes.sh`) but **not yet run**.
-> 3. **CPU-only out-of-context implementation** (Vivado 2025.1, routed,
->    xck26): `control_unit` alone, orig/B/C16/C32/C64, at a 10 ns constraint
->    with *assumed* 2 ns I/O delays.
->
-> Not done: full-system (CPU + AXI BRAM IP) implementation, and any run on
-> an FPGA board. No Fmax is claimed.
+* **Rohit Mandapati.** Baseline CPU (initial commit `13661534`) and the
+  four-feature extension (pull request #2).
+* **Rinat Rizvanov.** Responsible for the single-feature extension and
+  cache, its tests and benchmarks, and the Vivado evaluation on the BU lab
+  machine (pull request #1 and branch `rinat/indexed-reduction-ready`).
+* **Mohammad Habibeh.** ⟨contribution to be described by Mohammad⟩
 
-## Headline (evidence level 1; mean of held-out seeds 101–103, `pg078ish` memory timing, N = 1024)
+## Single-feature results
 
-Ratios are **simulated cycle-count ratios** (behavioral memory model), not
-demonstrated FPGA throughput.
+Three evidence classes, kept separate:
 
-| pattern | A cycles | B cycles | C16 cycles | A→B | B→C16 | B→C64 |
-|---|---|---|---|---|---|---|
+1. **Verilator + behavioral AXI4-Lite memory model.** All regressions and
+   the 1,980-run benchmark.
+2. **AMD-IP functional simulation.** Vivado 2025.1 xsim with the real
+   `axi_bram_ctrl_0`.
+3. **CPU-only out-of-context (OOC) implementation.** Vivado 2025.1,
+   `control_unit` alone, routed.
+
+Cycles run from reset release through EBREAK. They include setup, the
+kernel and the result store with its write response.
+
+**1. Behavioral model** (held-out seeds 101–103, `pg078ish` timing,
+N = 1024; simulated cycle ratios, not FPGA throughput):
+
+| pattern | A | B | C16 | A→B | B→C16 | B→C64 |
+| --- | --- | --- | --- | --- | --- | --- |
 | hub-heavy | 19,887 | 4,129 | 2,959 | 4.82× | 1.40× | 1.67× |
 | power-law | 19,887 | 4,129 | 3,795 | 4.82× | 1.09× | 1.19× |
 | uniform | 19,887 | 4,129 | 4,125 | 4.82× | 1.00× | 1.01× |
 | nonrepeating | 19,887 | 4,129 | 4,129 | 4.82× | 1.00× | 1.00× |
 | contiguous | 19,887 | 4,129 | 4,129 | 4.82× | 1.00× | 1.00× |
 
-Cycle counts run from the first cycle after reset release through setup,
-`cfgtab`, the kernel, the result store (including its AXI write response) and
-the EBREAK. They do not include any external readout of the result.
-`results/measurement_audit.txt` re-derives these counts from raw waveforms. See `results/summary.md` for N = 64 and 256, the slow
-memory preset and the breakdown of AXI reads.
+**2. AMD-IP functional simulation.** All 105 cases pass with the correct
+sum. They cover all five configurations: 8 seed-101 cases per
+configuration, plus N = 1024 for all five patterns and seeds 101–103.
 
-## Vivado results (BU lab machine, Vivado 2025.1, measured commit `1afa7b2`)
+* Every real-IP cycle count is exactly one below the behavioral run of the
+  same case. This is a measurement-window difference: the real-IP
+  testbench has no start-up cycle.
+* Instruction fetches, index reads, table reads, cache hits and cache misses
+  are identical to the behavioral run. Cache misses were recorded in 81 of
+  the 105 cases.
 
-Full tables: [results/vivado_summary.md](results/vivado_summary.md), produced
-by `scripts/analyze_vivado.py` from the unmodified raw CSVs, logs and
-reports in `results/vivado/`.
+Mean real-IP cycles at N = 1024, seeds 101–103:
 
-**AMD-IP functional simulation (level 2).** 3/3 smoke and 21/21 benchmark
-cases pass, all with the correct sum. Every real-IP cycle count is
-**exactly one below** the behavioral count for the same case and seed.
-Instructions, fetches, table reads and cache hits are identical. The −1 is
-a measurement-window difference, not a CPU difference. The behavioral
-testbench releases CPU and memory-model reset together, so its first
-counted cycle has no handshake while the model's registered ARREADY leaves
-reset. The real-IP testbench preloads memory over AXI with the IP already
-out of reset, so that cycle does not exist there. Example (seed 101, N=1024,
-hub): orig+A 19,886 vs 19,887; B 4,128 vs 4,129; C16 2,892 vs 2,893.
+| pattern | A | B | C16 | C32 | C64 | A→C64 |
+| --- | --- | --- | --- | --- | --- | --- |
+| hub-heavy | 19,886 | 4,128 | 2,958 | 2,578 | 2,467 | 8.06× |
+| power-law | 19,886 | 4,128 | 3,794 | 3,667 | 3,480 | 5.71× |
+| uniform | 19,886 | 4,128 | 4,124 | 4,118 | 4,103 | 4.85× |
+| nonrepeating, contiguous | 19,886 | 4,128 | 4,128 | 4,128 | 4,128 | 4.82× |
 
-**CPU-only OOC implementation (level 3).** All five configurations
-synthesized, placed and routed, and met the 10 ns (100 MHz) constraint.
-There are no failing setup or hold endpoints and check_timing is 0 in every
-category.
+Figures: `results/figures/ip_cycles_seed101.png` and
+`results/figures/ip_cycles_n1024_3seeds.png`.
 
-| config | CLB LUTs | registers | LUTRAM | ΔLUTs / Δregs vs orig | routed setup WNS | routed hold WHS |
-|---|---|---|---|---|---|---|
-| orig | 1,311 | 1,057 | 0 | — | 3.695 ns | 0.107 ns |
-| B | 1,493 | 1,179 | 0 | +182 (+13.9%) / +122 (+11.5%) | 2.926 ns | 0.106 ns |
-| C16 | 1,592 | 1,209 | 28 | +281 (+21.4%) / +152 (+14.4%) | 3.540 ns | 0.041 ns |
-| C32 | 1,616 | 1,225 | 28 | +305 (+23.3%) / +168 (+15.9%) | 3.717 ns | 0.038 ns |
-| C64 | 1,683 | 1,257 | 56 | +372 (+28.4%) / +200 (+18.9%) | 3.668 ns | 0.043 ns |
+**3. CPU-only OOC implementation.** xck26, 10 ns constraint. All five
+configurations met timing, with no failing endpoints and check_timing clean.
+
+| config | CLB LUTs | registers | LUTRAM | routed WNS | routed WHS |
+| --- | --- | --- | --- | --- | --- |
+| orig | 1,311 | 1,057 | 0 | 3.695 ns | 0.107 ns |
+| B | 1,493 | 1,179 | 0 | 2.926 ns | 0.106 ns |
+| C16 | 1,592 | 1,209 | 28 | 3.540 ns | 0.041 ns |
+| C32 | 1,616 | 1,225 | 28 | 3.717 ns | 0.038 ns |
+| C64 | 1,683 | 1,257 | 56 | 3.668 ns | 0.043 ns |
 
 Qualifications:
-* These are CPU-core-only numbers: no AXI BRAM IP, no BRAM and no board I/O.
-* The AXI-port timing rests on an **assumed** 2 ns input/output delay. The
-  same value is used for min and max, which triggers 380 XDCH-2
-  methodology warnings per configuration.
-* HD.CLK_SRC is not set on the OOC clock port (Timing 38-242, Route
-  35-197), so clock delay and skew are not estimated from a real clock
-  buffer.
-* Slack is not converted into a maximum frequency: the `est_fmax_mhz`
-  column in `ooc_summary.csv` is a slack-based extrapolation, not a measured
-  frequency.
-* **No full-system (CPU + AXI BRAM IP) implementation result exists**
-  (`vivado/synth_system.tcl`). Whether the 1 MiB memory fits the xck26 is
-  therefore an open question, not an observed result.
+* CPU core only: no AXI BRAM IP and no board I/O.
+* Port timing rests on an assumed 2 ns I/O delay. That value is used for
+  both min and max, which gives the XDCH-2 warnings.
+* HD.CLK_SRC is not set.
+* No Fmax is claimed.
+* No full-system (CPU + 1 MiB AXI BRAM IP) implementation or board run
+  exists. A BRAM-capacity problem is anticipated, not observed.
+
+Full tables and cross-checks: [results/vivado_summary.md](results/vivado_summary.md),
+generated by `scripts/analyze_vivado.py` from the unmodified raw files in
+`results/vivado/`. Measured source commits: `1afa7b2` (smoke, bench, OOC)
+and `3aeb40f` (C32/C64, three-seed set). `control_unit.sv` is the same file
+(git blob `3c2d93b`) in both commits.
+
+## Four-feature results (Rohit Mandapati; summary of `results/gnn4/`)
+
+Vivado xsim, 597/597 cases pass. At N = 1024 with zero additional memory delay:
+
+| config | cycles | vs A4 |
+| --- | --- | --- |
+| A4 (scalar software) | 44,497 | — |
+| S4 | 10,289 | 4.3× |
+| W4 | 8,241 | 5.4× |
+| P4 | 4,145 | 10.7× |
+
+CPU plus banked memory, OOC at 10 ns: all four configurations met timing,
+with 1,578–2,463 LUTs and 32 BRAM tiles.
+
+This extension uses its own 128 KiB four-bank memory, not the AMD AXI BRAM
+IP. Its numbers are therefore not comparable with the single-feature
+results. Details: [docs/GNN4_EXTENSION.md](docs/GNN4_EXTENSION.md).
+
+## Integration with `main`
+
+Merging this branch with `main` (`d4a7d18`) replaces `control_unit.sv`
+with the four-feature version (blob `bc12c40`), a superset of the measured
+file. A trial merge was checked in Verilator with `VECTOR_EN=0`:
+
+* 660/660 regression runs pass;
+* all 1,980 benchmark rows are identical to `results/bench.csv`;
+* all 105 real-IP cases pass the testbench check against the behavioral
+  stand-in for the IP;
+* Rohit's four-feature smoke test passes (9/9).
+
+The Vivado results above were measured on blob `3c2d93b` and were not
+repeated on the merged file. For the same reason,
+`vivado/cases/*.inputs.sha256` (which pins `3c2d93b`) makes
+`vivado/run_ip_cache_sizes.sh` refuse to run on the merged RTL.
+
+## Reproducing
+
+Prerequisites: Verilator ≥ 5 and RISC-V binutils (`brew install verilator
+riscv64-elf-binutils`; on Linux set `RISCV_PREFIX=riscv64-unknown-elf-`), and
+Python 3 with matplotlib for figures. Builds go to `build/`, or to
+`~/.cache/cs391r1-redsum-build` if the path contains a space; override with
+`SIM_BUILD_DIR`.
+
+```sh
+python3 scripts/verify_baseline.py      # SHA-256 check of the pinned original RTL
+python3 scripts/run_tests.py            # 660 regression runs (~1 min)
+python3 scripts/run_bench.py            # 1,980 benchmark runs -> results/bench.csv
+python3 scripts/analyze.py              # results/summary.md, figures
+python3 scripts/audit_measurements.py   # re-derive counters from waveforms
+python3 scripts/analyze_vivado.py       # cross-check Vivado evidence -> results/vivado_summary.md
+python3 scripts/check_ip_tb_logic.py    # real-IP testbench logic without Vivado
+```
+
+Vivado 2025.1, e.g. on a BU lab machine (path without spaces; all flows
+create throw-away projects, `riscv-extension.xpr` is not modified).
+
+Validated flows: each has been run to completion, and its results are in
+`results/vivado/`.
+
+```sh
+vivado -mode batch -nojournal -source vivado/run_ip_sim.tcl -tclargs smoke   # real IP: orig, B, C16
+vivado -mode batch -nojournal -source vivado/run_ip_sim.tcl -tclargs bench   # real IP: 21 cases
+bash vivado/run_ip_cache_sizes.sh [full1024]  # real IP: C32/C64 set; three-seed N=1024 set
+vivado -mode batch -nojournal -source vivado/synth_ooc.tcl                   # CPU-only OOC, five configs
+bash scripts/import_ip_results.sh <archive>   # import a run's results without overwriting
+```
+
+**Untested:** `vivado/synth_system.tcl` (CPU + 1 MiB AXI BRAM IP; also the
+last stage of `vivado/run_all_vivado.sh`) has produced no result. A
+BRAM-capacity failure is anticipated but not observed, so treat this flow
+as unvalidated.
+
+### Reproducing the measured single-feature version
+
+`main` contains the merged four-feature `control_unit.sv`, which differs
+from the measured RTL (blob `3c2d93b`). The Vivado input checksums in
+`vivado/cases/*.inputs.sha256` accept only the measured files, so
+reproduce from commit `3aeb40f` in a separate worktree:
+
+```sh
+git fetch origin
+git worktree add --detach ../scalar-reproduction 3aeb40f
+cd ../scalar-reproduction
+python3 scripts/verify_baseline.py
+python3 scripts/run_tests.py
+python3 scripts/run_bench.py               # rewrites results/bench.csv in the worktree:
+git diff --word-diff results/bench.csv     #   only the commit column should change
+sha256sum -c vivado/cases/c3264.inputs.sha256      # on the Vivado machine (shasum -a 256 -c on macOS)
+bash vivado/run_ip_cache_sizes.sh          # Vivado 2025.1; then: full1024
+cd - && git worktree remove --force ../scalar-reproduction   # discards the worktree's regenerated outputs
+```
+
+`3aeb40f` has the same RTL, testbench and IP configuration as `1afa7b2`.
+`1afa7b2` is the commit recorded for the smoke, bench and OOC runs; it is
+not on GitHub. `3aeb40f` does not contain the imported C32/C64 and
+three-seed results (they were added in `aa04d77`), so the runner's
+no-overwrite check does not block a rerun. The Vivado runner rejects paths
+containing a space.
 
 ## Layout
 
 ```
-riscv-extension.srcs/sources_1/new/   RTL (control_unit.sv modified, redsum_cache.sv new)
-riscv-extension.srcs/sim_1/new/       Rohit's original bram_cpu_tb.sv (unchanged; needs missing binary_search.hex)
-riscv-extension.srcs/sources_1/ip/    axi_bram_ctrl_0.xci (unchanged)
-sim/          Verilator testbench + BEHAVIORAL AXI4-Lite memory model
-sw/           assembler wrapper + ISA-subset checker, programs, data generator, tests
-scripts/      sim.py (build/run), run_tests.py, run_bench.py, analyze.py, waveforms.py
-baseline/     pinned verbatim copy of Rohit's original RTL (configuration A hardware)
-vivado/       real-IP testbench, Vivado Tcl flows, exported cases. tb_ip_top.sv, the
-              synthesis flows and the smoke/bench cases are byte-identical to the measured
-              commit 1afa7b2 (their "NOT YET RUN" header comments predate the run);
-              run_ip_sim.tcl later gained per-set build directories, an overwrite guard
-              and extra output columns, and run_ip_cache_sizes.sh was added for C32/C64
-results/      bench.csv, tests.json, summary.md/json, figures/, waveforms/,
-              vivado/ (raw Vivado CSVs, logs, reports), vivado_summary.md/json
-docs/         ISA spec, literature, report outline
+riscv-extension.srcs/sources_1/new/  RTL: control_unit.sv, redsum_cache.sv, (after merge) gnn_banked_memory.sv
+baseline/rohit_13661534/             pinned copy of the original CPU (configuration A hardware)
+sim/, sw/, scripts/                  Verilator testbench and memory model, programs and tests, flows
+vivado/                              real-IP testbench, Tcl flows, exported cases and input manifests
+results/                             bench.csv, tests.json, summaries, figures, waveforms,
+                                     vivado/ (raw Vivado CSVs, logs, reports), gnn4/ (four-feature)
+docs/                                ISA spec, literature, four-feature notes, archive/
+EXPERIMENT_LOG.md                    protocol, experiments, failures and final outcomes
 ```
 
-## Prerequisites (macOS or Linux)
+Memory map of the single-feature programs: code 0x0000–0x1FFF, index list
+0x2000 (≤ 1,024 words), table 0x4000 (4,096 words), result 0x8000, second
+table 0x10000 (cfgtab-invalidation test).
 
-```sh
-brew install verilator riscv64-elf-binutils   # Verilator >= 5.0 (needs --timing)
-python3 -m pip install matplotlib             # figures only
-```
+## Limitations and deviations from the proposal
 
-On Linux, install `verilator` (5.x) and `binutils-riscv64-unknown-elf`, then
-set `RISCV_PREFIX=riscv64-unknown-elf-`. Builds go to `build/`, or to
-`~/.cache/cs391r1-redsum-build` when the checkout path contains a space,
-because Verilator's make cannot build there. Override with `SIM_BUILD_DIR`.
-
-## Commands
-
-```sh
-python3 scripts/verify_baseline.py      # pinned original RTL: SHA-256 (+ git blob ids if in a clone)
-python3 scripts/run_tests.py            # full regression: 660 runs, exit 1 on any failure (~1 min)
-python3 scripts/run_tests.py --quick    # fewer memory-timing seeds
-python3 scripts/run_bench.py            # 1980 benchmark runs -> results/bench.csv
-python3 scripts/analyze.py              # -> results/summary.md, summary.json, figures/*.png
-python3 scripts/waveforms.py            # -> results/waveforms/*.vcd + rendered *.png
-python3 scripts/audit_measurements.py   # re-derive counters from VCDs, check every CSV row, recompute summary
-python3 scripts/analyze_vivado.py       # summarise + cross-check imported Vivado evidence -> results/vivado_summary.md
-```
-
-Simulation variants, built by `scripts/sim.py`:
-
-| variant | RTL | parameters |
-|---|---|---|
-| `orig` | `baseline/rohit_13661534/` (verbatim copy of commit `13661534`, SHA-256 checked) | — |
-| `ext0` | modified RTL | `REDSUM_EN=0` (custom-0 illegal, as originally) |
-| `B` | modified RTL | `REDSUM_EN=1 CACHE_ENTRIES=0` (the module's default) |
-| `C16`/`C32`/`C64` | modified RTL | `REDSUM_EN=1 CACHE_ENTRIES=16/32/64` |
-
-To run one simulation by hand (after `run_tests.py` has built the binaries):
-
-```sh
-~/.cache/cs391r1-redsum-build/B/Vtb_top +MEM=<image.hex> +EXPECT=<hex sum> \
-    +AR_LAT=0 +R_LAT=0 +KSTART=<pc> +KEND=<pc> [+VCD=wave.vcd] [+STALL_PCT=35 +SEED=1]
-```
-
-The testbench prints one `RESULT pass=… cycles=… instrs=… ar_fetch=…
-ar_idx=… ar_tab=… cache_hits=… …` line. Its plusargs are documented at the
-top of `sim/tb_top.sv` and `sim/axi_lite_mem_model.sv`.
-
-### Vivado (needs a machine with Vivado 2025.1, e.g. the BU lab machines)
-
-```sh
-bash vivado/run_all_vivado.sh          # all stages below, stops at the first failure
-bash vivado/run_all_vivado.sh smoke    # only the real-IP smoke test
-# individually:
-vivado -mode batch -nojournal -source vivado/run_ip_sim.tcl -tclargs smoke   # orig A, B, C16 on the real IP
-vivado -mode batch -nojournal -source vivado/run_ip_sim.tcl -tclargs bench   # 21 representative cases
-vivado -mode batch -nojournal -source vivado/synth_ooc.tcl                   # CPU-only OOC, orig/B/C16/C32/C64
-vivado -mode batch -nojournal -source vivado/synth_system.tcl [-tclargs all] # CPU + AXI BRAM IP
-# cache sizes not yet run with the IP (do not repeat orig/B/C16):
-bash vivado/run_ip_cache_sizes.sh            # c3264: C32 + C64, the same 8 seed-101 cases (16 runs)
-bash vivado/run_ip_cache_sizes.sh full1024   # optional: N=1024, 5 patterns, seeds 101-103 (65 runs)
-```
-
-`run_ip_cache_sizes.sh` verifies the SHA-256 of every input (RTL, baseline,
-testbench, IP `.xci`, case list, memory images) against
-`vivado/cases/<set>.inputs.sha256`, refuses to overwrite earlier output, and
-afterwards checks that every pre-existing file under `results/` and every
-`*.wdb`/`*.result` under `build_vivado/` is unchanged. Each set builds in its
-own `build_vivado/<set>/` and keeps one waveform database per case
-(`build_vivado/<set>/wdb/`). Before using Vivado time,
-`python3 scripts/precheck_ip_cases.py c3264 full1024` runs every case through
-the same testbench with the behavioral stand-in for the IP (not a Vivado
-result).
-
-No full-system result exists yet. As configured, the 1 MiB IP needs
-about 228 RAMB36 and the xck26 has 144 (vendor data), so a capacity failure
-is *anticipated* but not observed. The script records whatever happens and
-does not resize the IP.
-
-Outputs go to `results/vivado/`: `ip_smoke.csv`, `ip_bench.csv`, and later
-`ip_c3264.csv`/`ip_full1024.csv` with `_raw.txt` and `.SOURCE_VERSION` (real-IP
-counts next to the behavioral counts for the same case), `ooc_summary.csv`,
-`system_summary.csv`, the per-config `.rpt` files and the `.log` files. The
-`.rpt`/`.log` files under `results/vivado/` are deliberately committed even
-though `.gitignore` excludes those extensions elsewhere. The cases in
-`vivado/cases/` are regenerated with `python3 scripts/export_vivado_cases.py`.
-Without Vivado, `python3 scripts/check_ip_tb_logic.py` checks the IP
-testbench's own logic against a labelled behavioral stand-in for the IP.
-
-All scripts create throw-away projects under `build_vivado/` or in memory;
-the team's `riscv-extension.xpr` is not modified. In the GUI, the existing
-project now builds `control_unit` with the module defaults, which is
-configuration B. Report out-of-context numbers as "CPU core only, OOC, with
-an assumed 2 ns I/O budget", and full-system numbers as "CPU + AXI BRAM IP,
-no pin constraints". Take implemented timing from the routed (`_route`)
-reports, never from synthesis estimates or from the simulation clock.
-
-## Memory map used by all programs
-
-| bytes | contents |
-|---|---|
-| 0x00000–0x01FFF | code |
-| 0x02000–0x02FFF | index list (≤ 1,024 words) |
-| 0x04000–0x07FFF | feature table (4,096 words) |
-| 0x08000 | result word (`sw a0` before `ebreak`) |
-| 0x08004 | flag word (reset test) |
-| 0x10000–0x13FFF | second table (cfgtab-invalidation test) |
+* The CPU lacks JAL/JALR/AUIPC/SLT*/LBU/LHU/BLTU/BGEU. The programs are
+  hand-written assembly.
+* The Lab 3/4 binaries are not in the repository, so a separate ISA-subset
+  regression replaces them.
+* One reset-during-`redsum` scenario is tested; other reset cases are not
+  tested.
+* No full-system implementation, no Fmax, and no FPGA board run.
+* The pre-submission audit, checklist and report draft are in
+  [docs/archive/](docs/archive/).

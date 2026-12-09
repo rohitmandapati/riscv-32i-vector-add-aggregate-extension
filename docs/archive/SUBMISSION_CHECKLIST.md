@@ -1,3 +1,5 @@
+> **Archived 2026-12-08.** Pre-submission working document, kept for provenance. It predates the C32/C64 and three-seed real-IP runs and the merge with the four-feature extension, so its "pending"/"not yet run" statements are out of date. Current results: `README.md`, `EXPERIMENT_LOG.md`, `results/vivado_summary.md`.
+
 # Submission checklist (status as of 2026-12-08)
 
 **Status: NOT submission-ready.** Required handout items below are still

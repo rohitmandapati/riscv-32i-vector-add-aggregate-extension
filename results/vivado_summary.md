@@ -80,7 +80,7 @@ Real-IP N=1024, mean cycles over seeds 101-103 (behavioral mean of the same case
 | nonrepeat | 19,886.0 [19,887.0] | 4,128.0 [4,129.0] | 4,128.0 [4,129.0] | 4,128.0 [4,129.0] | 4,128.0 [4,129.0] |
 | contiguous | 19,886.0 [19,887.0] | 4,128.0 [4,129.0] | 4,128.0 [4,129.0] | 4,128.0 [4,129.0] | 4,128.0 [4,129.0] |
 
-Figures: `results/figures/ip_cycles_seed101.png` (speedup over A, all five configurations, seed 101; solid bars = real-IP, dashed outlines = not yet run with the IP; black line = behavioral run of the same case); `results/figures/ip_cycles_n1024_3seeds.png` (N=1024, all patterns, seeds 101-103).
+Figures: `results/figures/ip_cycles_seed101.png` (speedup over A, all five configurations, seed 101; solid bars = real-IP; black line = behavioral run of the same case); `results/figures/ip_cycles_n1024_3seeds.png` (N=1024, all patterns, seeds 101-103).
 
 ## 2. CPU-only out-of-context implementation (control_unit; no AXI IP, no BRAM, no board I/O)
 

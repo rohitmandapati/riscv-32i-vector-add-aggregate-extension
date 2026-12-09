@@ -424,8 +424,9 @@ def ip_markdown(ip, measured, figs):
                 cells.append(f"{st.mean(v):,.1f} [{st.mean(b):,.1f}]")
             md.append(f"| {p} | " + " | ".join(cells) + " |")
         md.append("")
+    pending = figs["ip_cycles_seed101.png"]["missing_real_ip"]
     md += ["Figures: `results/figures/ip_cycles_seed101.png` (speedup over A, all five configurations, seed 101; solid bars = "
-           "real-IP, dashed outlines = not yet run with the IP; black line = behavioral run of the same case)"
+           "real-IP" + (", dashed outlines = not yet run with the IP" if pending else "") + "; black line = behavioral run of the same case)"
            + ("; `results/figures/ip_cycles_n1024_3seeds.png` (N=1024, all patterns, seeds 101-103).\n"
               if "cases" in figs["ip_cycles_n1024_3seeds.png"] else
               f". `ip_cycles_n1024_3seeds.png` is not generated: {figs['ip_cycles_n1024_3seeds.png']['not_generated']}.\n")]
