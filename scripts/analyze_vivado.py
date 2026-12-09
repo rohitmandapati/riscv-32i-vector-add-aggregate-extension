@@ -4,13 +4,18 @@ never modified). Every number is re-derived from the raw reports/CSVs and
 cross-checked; exit 1 on any inconsistency.
 
 Evidence classes kept separate:
-  * AMD-IP functional simulation (xsim + axi_bram_ctrl_0, seed 101 only,
-    orig/B/C16 only) vs the behavioral-model Verilator run of the SAME case
-    (results/bench.csv, seed 101) -- never vs multi-seed means.
+  * AMD-IP functional simulation (xsim + axi_bram_ctrl_0): sets smoke/bench
+    (orig/B/C16, seed 101), and, once their results are imported, c3264
+    (C32/C64, the same seed-101 cases) and the optional full1024 (N=1024, all
+    patterns, seeds 101-103). Every real-IP case is compared with the
+    behavioral-model Verilator run of the SAME case (the case list and
+    results/bench.csv) -- never with multi-seed means of other cases.
   * CPU-only out-of-context (OOC) synthesis + implementation of control_unit
     (orig/B/C16/C32/C64) at a 10 ns constraint with ASSUMED 2 ns I/O delays.
 Outputs: results/vivado_summary.md, results/vivado_summary.json,
-         results/figures/ooc_area_by_part.png, results/figures/area_vs_cycles.png
+         results/figures/ooc_area_by_part.png, results/figures/area_vs_cycles.png,
+         results/figures/ip_cycles_seed101.png,
+         results/figures/ip_cycles_n1024_3seeds.png (only when full1024 is complete)
 """
 import csv
 import json
@@ -39,30 +44,72 @@ def read(p):
 
 
 # ---------------------------------------------------------------- real-IP sim
+IP_SETS = ["smoke", "bench", "c3264", "full1024"]   # the last two only once imported
+COUNTS = ["instrs", "ar_fetch", "ar_idx", "ar_tab", "ar_other", "cache_hits", "cache_misses"]
+
+
 def ip_section():
+    """Returns {set: rows}; each row is the real-IP CSV row plus case metadata
+    (pattern, n, seed) and the matching results/bench.csv behavioral row."""
     bench = list(csv.DictReader(open(os.path.join(ROOT, "results", "bench.csv"))))
     out = {}
-    for s in ("smoke", "bench"):
-        rows = list(csv.DictReader(open(os.path.join(V, f"ip_{s}.csv"))))
+    for s in IP_SETS:
+        f = os.path.join(V, f"ip_{s}.csv")
+        if not os.path.exists(f):
+            check(s not in ("smoke", "bench"), f"ip_{s}.csv missing")
+            continue
+        rows = list(csv.DictReader(open(f)))
+        cases = {c["name"]: c for c in csv.DictReader(open(os.path.join(ROOT, "vivado", "cases", f"{s}.csv")))}
+        check(sorted(cases) == sorted(r["name"] for r in rows), f"ip_{s}.csv: cases differ from vivado/cases/{s}.csv")
         log = read(os.path.join(V, f"ip_{s}.log"))
         m = re.search(r"real-IP %s: (\d+)/(\d+) passed" % s, log)
         check(m and m.group(1) == m.group(2) == str(len(rows)), f"ip_{s}.log pass line")
         check("axi_bram_ctrl_v4_1" in log, f"ip_{s}.log: AMD axi_bram_ctrl model not compiled?")
         check("WATCHDOG" not in log, f"ip_{s}.log: watchdog fired")
+        check(re.search(r"Vivado v2025\.1", log) is not None, f"ip_{s}.log: not Vivado 2025.1")
+        raw = {}
+        rawf = os.path.join(V, f"ip_{s}_raw.txt")
+        if s not in ("smoke", "bench"):   # newer runner: raw RESULT lines and source version kept
+            check(os.path.exists(rawf), f"ip_{s}_raw.txt missing")
+            check(os.path.exists(os.path.join(V, f"ip_{s}.SOURCE_VERSION")), f"ip_{s}.SOURCE_VERSION missing")
+            if os.path.exists(rawf):
+                for line in read(rawf).splitlines():
+                    name, _, rest = line.partition(" ")
+                    raw[name] = dict(kv.split("=", 1) for kv in rest.split()[1:])
         for r in rows:
             n = r["name"]
+            c = cases.get(n, {})
+            prog, pat, nn, seed = c.get("hex", "x_x_x_x_x").rsplit(".", 1)[0].rsplit("_", 3)
+            r.update(pattern=pat, n=int(nn), seed=seed, program=prog)
+            check(r["variant"] == c.get("variant"), f"{n}: variant differs from case list")
             check(r["pass"] == "1" and r["watchdog"] == "none" and r["fail_reason"] == "", f"{n}: not a clean pass")
-            check(r["x10"] == r["expect"], f"{n}: x10 != expect")
+            check(r["x10"] == r["expect"] == c.get("expect"), f"{n}: x10/expect mismatch")
+            if r.get("mem_result"):
+                check(r["mem_result"] == r["expect"] and r["timeout"] == "0", f"{n}: stored result / timeout")
             check(int(r["cycles"]) - int(r["behav_cycles"]) == int(r["cycles_minus_behav"]) == -1, f"{n}: cycle delta != -1")
-            for a, b in (("ar_fetch", "behav_ar_fetch"), ("ar_tab", "behav_ar_tab"), ("cache_hits", "behav_cache_hits")):
-                check(r[a] == r[b], f"{n}: {a} {r[a]} != {b} {r[b]}")
+            # real-IP counter == behavioral counter of the same case (case list)
+            for k in COUNTS:
+                if r.get(k) not in (None, "") and c.get("behav_" + k, "") != "":
+                    check(r[k] == c["behav_" + k], f"{n}: {k} {r[k]} != behavioral {c['behav_' + k]}")
+            for k in ("behav_cycles", "behav_ar_fetch", "behav_ar_tab", "behav_cache_hits"):
+                check(r[k] == c.get(k), f"{n}: {k} in result differs from case list")
             check(r["instrs"] == r["ar_fetch"], f"{n}: instrs != fetches")
-            if s == "bench":   # behavioral reference must equal results/bench.csv, seed 101
-                _, var, pat, nn = n.split("_")
-                prog = "A_unroll16" if var == "orig" else "B_redsum"
-                ref = [b for b in bench if b["mem"] == "pg078ish" and b["seed"] == "101" and b["variant"] == var
+            if raw:
+                q = raw.get(n, {})
+                check(all(q.get(k) == r[k] for k in ("pass", "cycles", "instrs", "ar_fetch", "ar_idx", "ar_tab", "ar_other", "cache_hits",
+                                                     "cache_misses", "x10")), f"{n}: CSV row differs from raw RESULT line")
+            # behavioral reference must equal results/bench.csv (same seed); N=16 is not in bench.csv
+            r["bench"] = None
+            if r["n"] != 16:
+                ref = [b for b in bench if b["mem"] == "pg078ish" and b["seed"] == seed and b["variant"] == r["variant"]
                        and b["program"] == prog and b["pattern"] == pat and b["n"] == nn]
-                check(len(ref) == 1 and ref[0]["cycles"] == r["behav_cycles"], f"{n}: behav_cycles not in bench.csv seed 101")
+                if check(len(ref) == 1, f"{n}: no unique bench.csv row"):
+                    b = r["bench"] = ref[0]
+                    check(b["pass"] == "1" and int(b["cycles"]) == int(r["cycles"]) + 1 == int(c["behav_cycles"]),
+                          f"{n}: bench.csv cycles {b['cycles']} != real-IP + 1")
+                    for k in COUNTS:
+                        if r.get(k) not in (None, ""):
+                            check(r[k] == b[k], f"{n}: {k} {r[k]} != bench.csv {b[k]}")
         out[s] = rows
     return out
 
@@ -201,32 +248,204 @@ def figures(ooc):
     return {p: dict(zip(CFGS, v)) for p, v in pts.items()}
 
 
+# ---------------------------------------------------------------- real-IP figures
+CFG_COL = {"orig": "#257de0", "B": "#f47230", "C16": "#00b894", "C32": "#6a4ce2", "C64": "#f2a600"}  # validated (CVD)
+CFG_LAB = {"orig": "A (orig CPU, scalar SW)", "B": "B (redsum)", "C16": "C16", "C32": "C32", "C64": "C64"}
+PATS = ["hub", "powerlaw", "uniform", "nonrepeat", "contiguous"]
+IP_TAG = "Vivado 2025.1 XSim + AMD AXI BRAM Controller IP"
+BEH_TAG = "Verilator + behavioral AXI memory (pg078ish), same cases"
+
+
+def ip_rows(ip):
+    return [r for s in ip.values() for r in s]
+
+
+def bench_cycles(var, pat, n, seed):
+    bench = ip_figures.bench
+    prog = "A_unroll16" if var == "orig" else "B_redsum"
+    ref = [int(b["cycles"]) for b in bench if b["mem"] == "pg078ish" and b["seed"] == str(seed) and b["variant"] == var
+           and b["program"] == prog and b["pattern"] == pat and b["n"] == str(n)]
+    return ref[0] if len(ref) == 1 else None
+
+
+def _style(ax, TEXT2="#666666", GRID="#e6e6e6"):
+    for sp in ("top", "right"):
+        ax.spines[sp].set_visible(False)
+    ax.spines[["left", "bottom"]].set_color(TEXT2)
+    ax.tick_params(colors=TEXT2, labelsize=9)
+    ax.yaxis.grid(True, color=GRID, linewidth=0.8)
+    ax.set_axisbelow(True)
+
+
+def _grouped(ax, groups, n, seeds, rows, TEXT, label_values):
+    """bar: speedup over A from real-IP cycles of the same case (A run with the IP too), mean over
+    `seeds` of per-seed speedups, solid only if every needed real-IP run exists; black line: the
+    same quantity from the behavioral runs. Returns the number of bars without real-IP data."""
+    w = 0.16
+    missing = 0
+    ipc = {(r["variant"], r["pattern"], r["n"], r["seed"]): int(r["cycles"]) for r in rows}
+    for g, pat in enumerate(groups):
+        for k, c in enumerate(CFG_COL):
+            x = g + (k - 2) * w
+            yb = st.mean(bench_cycles("orig", pat, n, sd) / bench_cycles(c, pat, n, sd) for sd in seeds)
+            keys = [((c, pat, n, str(sd)), ("orig", pat, n, str(sd))) for sd in seeds]
+            if all(kc in ipc and ka in ipc for kc, ka in keys):
+                sps = [ipc[ka] / ipc[kc] for kc, ka in keys]
+                y = st.mean(sps)
+                ax.bar(x, y, width=w - 0.025, color=CFG_COL[c], edgecolor="white", linewidth=1)
+                if len(seeds) > 1 and max(sps) - min(sps) > 1e-9:
+                    ax.plot([x, x], [min(sps), max(sps)], color=TEXT, linewidth=0.8, zorder=5)
+                if label_values:
+                    ax.text(x, max(y, yb, max(sps)) + 0.15, f"{y:.2f}×", ha="center", va="bottom", fontsize=6.5, color=TEXT, rotation=90)
+            else:
+                missing += 1
+                ax.bar(x, yb, width=w - 0.025, facecolor="none", edgecolor=CFG_COL[c], linewidth=1, linestyle=(0, (2, 2)))
+                if label_values:
+                    ax.text(x, yb + 0.12, "not run", ha="center", va="bottom", fontsize=6.5, color=TEXT, rotation=90)
+            ax.plot([x - w / 2 + 0.01, x + w / 2 - 0.01], [yb, yb], color=TEXT, linewidth=1.6, solid_capstyle="butt", zorder=4)
+    ax.set_xticks(range(len(groups)), groups, color=TEXT)
+    _style(ax)
+    return missing
+
+
+def _legend(fig, plt, TEXT, missing):
+    from matplotlib.patches import Patch
+    from matplotlib.lines import Line2D
+    h = [Patch(facecolor=CFG_COL[c], label=CFG_LAB[c]) for c in CFG_COL]
+    h += [Patch(facecolor="#bbbbbb", label=f"bar: {IP_TAG}"),
+          Line2D([], [], color=TEXT, linewidth=1.6, label=f"black line: {BEH_TAG}")]
+    h[5].set_label(f"coloured bars: {IP_TAG}")
+    if missing:
+        h.append(Patch(facecolor="none", edgecolor="#888888", linestyle=(0, (2, 2)), label="dashed outline: not yet run with the AMD IP (behavioral value)"))
+    fig.legend(handles=h, loc="lower center", ncol=4, frameon=False, fontsize=7.5, bbox_to_anchor=(0.5, 0.0))
+
+
+def ip_figures(ip):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    TEXT, TEXT2 = "#191919", "#666666"
+    ip_figures.bench = list(csv.DictReader(open(os.path.join(ROOT, "results", "bench.csv"))))
+    rows = ip_rows(ip)
+    made = {}
+    # Fig 1: seed 101, everything measured at N=256 and N=1024
+    fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), dpi=160, gridspec_kw=dict(width_ratios=[5, 2.3]))
+    m1 = _grouped(axes[0], PATS, 256, [101], rows, TEXT, False)
+    m2 = _grouped(axes[1], ["hub", "uniform"], 1024, [101], rows, TEXT, True)
+    axes[0].set_title("N = 256, all five index patterns", fontsize=9.5, color=TEXT, loc="left")
+    axes[1].set_title("N = 1024", fontsize=9.5, color=TEXT, loc="left")
+    axes[0].set_ylabel("speedup over A (A cycles / config cycles)", color=TEXT2)
+    for ax in axes:
+        ax.set_ylim(0, 9.6)
+    claim = ("Each real-IP cycle count is exactly 1 below the behavioral run of the same case (no start-up cycle in the "
+             "real-IP testbench); the other recorded counters are identical." if not problems else
+             "CONSISTENCY PROBLEMS between real-IP and behavioral runs: see results/vivado_summary.md")
+    fig.suptitle("Real-IP functional simulation, seed 101: speedup over A for all five configurations, same cases\n" + claim,
+                 fontsize=9, color=TEXT, x=0.01, ha="left")
+    _legend(fig, plt, TEXT, m1 + m2)
+    fig.tight_layout(rect=(0, 0.11, 1, 1))
+    fig.savefig(os.path.join(ROOT, "results", "figures", "ip_cycles_seed101.png"))
+    plt.close(fig)
+    made["ip_cycles_seed101.png"] = dict(missing_real_ip=m1 + m2)
+    # Fig 2: N=1024, all patterns, seeds 101-103 -- only when every case was run with the IP
+    have = {(r["variant"], r["pattern"], r["seed"]) for r in rows if r["n"] == 1024}
+    need = {(c, p, str(sd)) for c in CFG_COL for p in PATS for sd in (101, 102, 103)}
+    path = os.path.join(ROOT, "results", "figures", "ip_cycles_n1024_3seeds.png")
+    if need <= have:
+        fig, ax = plt.subplots(figsize=(11, 4.6), dpi=160)
+        _grouped(ax, PATS, 1024, [101, 102, 103], rows, TEXT, True)
+        ax.set_ylim(0, 9.6)
+        ax.set_ylabel("speedup over A (A cycles / config cycles)", color=TEXT2)
+        fig.suptitle("Real-IP functional simulation, N = 1024: speedup over A, mean of seeds 101-103 (thin line: min-max over seeds)\n"
+                     "Black line: the same from the behavioral runs of the same 3 seeds. " + ("Real-IP = behavioral - 1 cycle in every case."
+                     if not problems else "CONSISTENCY PROBLEMS: see results/vivado_summary.md"),
+                     fontsize=9, color=TEXT, x=0.01, ha="left")
+        _legend(fig, plt, TEXT, 0)
+        fig.tight_layout(rect=(0, 0.11, 1, 1))
+        fig.savefig(path)
+        plt.close(fig)
+        made["ip_cycles_n1024_3seeds.png"] = dict(cases=len(need))
+    else:
+        made["ip_cycles_n1024_3seeds.png"] = dict(not_generated=f"{len(need - have)} of {len(need)} N=1024 cases not yet run with the IP")
+    return made
+
+
+def ip_markdown(ip, measured, figs):
+    md = ["## 1. AMD-IP functional simulation (xsim, real `axi_bram_ctrl_0`)\n",
+          "Each real-IP count is compared with the Verilator/behavioral-model run of the **same** case (same binary, "
+          "memory image and seed), never with multi-seed means of other cases. Cycles, instruction fetches, index reads, "
+          "table reads, other reads, cache hits and cache misses are re-checked against both the case list and "
+          "`results/bench.csv`.\n",
+          "| set | configurations | cases | measured source commit | status |", "|---|---|---|---|---|"]
+    desc = {"smoke": ("orig, B, C16", "N=16 hub, seed 101"), "bench": ("orig, B, C16", "N=256 x 5 patterns + N=1024 hub/uniform, seed 101"),
+            "c3264": ("C32, C64", "same 8 cases as smoke+bench, seed 101"),
+            "full1024": ("all five", "N=1024 x 5 patterns x seeds 101-103, minus cases above")}
+    for s in IP_SETS:
+        if s in ip:
+            sv = measured if s in ("smoke", "bench") else read(os.path.join(V, f"ip_{s}.SOURCE_VERSION")).split()[0]
+            md.append(f"| {s} | {desc[s][0]} | {len(ip[s])} ({desc[s][1]}) | `{sv[:7]}` | {len(ip[s])}/{len(ip[s])} pass |")
+        else:
+            md.append(f"| {s} | {desc[s][0]} | {desc[s][1]} | — | **not yet run** (vivado/run_ip_cache_sizes.sh{'' if s == 'c3264' else ' full1024'}) |")
+    md += ["", "| case | config | pattern | N | seed | real-IP cycles | behavioral cycles | Δ | instr fetches | index reads | "
+           "table reads | cache hits | cache misses | result |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    for s in ("smoke", "bench", "c3264"):
+        for r in ip.get(s, []):
+            miss = r.get("cache_misses") or (r["bench"]["cache_misses"] + " ‡" if r["bench"] else "—")
+            md.append(f"| {r['name']} | {r['variant']} | {r['pattern']} | {r['n']} | {r['seed']} | {r['cycles']} | {r['behav_cycles']} | "
+                      f"{r['cycles_minus_behav']} | {r['ar_fetch']} | {r['ar_idx']} | {r['ar_tab']} | {r['cache_hits']} | {miss} | pass ({r['x10']}) |")
+    md += ["", "‡ smoke/bench were run before the runner recorded cache misses: the value shown is the behavioral one "
+           "(results/bench.csv), not a real-IP measurement. For smoke (N=16, not in bench.csv) it is omitted."]
+    allr = ip_rows(ip)
+    md += [f"\nAll {len(allr)} real-IP cases passed; in every one the real-IP cycle count is exactly one below the behavioral count and "
+           "every other counter the run recorded is identical. Why −1: the behavioral testbench (sim/tb_top.sv) releases CPU and memory-model "
+           "reset together, so its first counted cycle carries no handshake while the model's registered ARREADY leaves "
+           "reset; the real-IP testbench preloads memory over AXI with the IP already out of reset, so that start-up "
+           "cycle does not exist. The difference is in the measurement window, not in the CPU.\n"]
+    # speedups from real-IP cycles only, seed 101, N=1024
+    sp = {}
+    for r in allr:
+        if r["n"] == 1024 and r["seed"] == "101":
+            sp[(r["variant"], r["pattern"])] = int(r["cycles"])
+    pats = [p for p in PATS if all((c, p) in sp for c in CFG_COL)]
+    if pats:
+        md += ["Speedup over A computed from real-IP cycles only (seed 101, N=1024):\n",
+               "| pattern | " + " | ".join(CFG_LAB[c] for c in CFG_COL) + " |", "|---" * (len(CFG_COL) + 1) + "|"]
+        for p in pats:
+            md.append(f"| {p} | " + " | ".join(f"{sp[('orig', p)] / sp[(c, p)]:.2f}× ({sp[(c, p)]:,} cyc)" for c in CFG_COL) + " |")
+        md.append("")
+    if "full1024" in ip and "cases" in figs["ip_cycles_n1024_3seeds.png"]:
+        md += ["Real-IP N=1024, mean cycles over seeds 101-103 (behavioral mean of the same cases in brackets):\n",
+               "| pattern | " + " | ".join(CFG_LAB[c] for c in CFG_COL) + " |", "|---" * (len(CFG_COL) + 1) + "|"]
+        for p in PATS:
+            cells = []
+            for c in CFG_COL:
+                v = [int(r["cycles"]) for r in allr if r["variant"] == c and r["pattern"] == p and r["n"] == 1024]
+                b = [bench_cycles(c, p, 1024, sd) for sd in (101, 102, 103)]
+                cells.append(f"{st.mean(v):,.1f} [{st.mean(b):,.1f}]")
+            md.append(f"| {p} | " + " | ".join(cells) + " |")
+        md.append("")
+    md += ["Figures: `results/figures/ip_cycles_seed101.png` (speedup over A, all five configurations, seed 101; solid bars = "
+           "real-IP, dashed outlines = not yet run with the IP; black line = behavioral run of the same case)"
+           + ("; `results/figures/ip_cycles_n1024_3seeds.png` (N=1024, all patterns, seeds 101-103).\n"
+              if "cases" in figs["ip_cycles_n1024_3seeds.png"] else
+              f". `ip_cycles_n1024_3seeds.png` is not generated: {figs['ip_cycles_n1024_3seeds.png']['not_generated']}.\n")]
+    return md
+
+
 # ---------------------------------------------------------------- report
 def main():
     measured = read(os.path.join(V, "MEASURED_SOURCE_VERSION")).strip()
     ip = ip_section()
     ooc, logs = ooc_section()
     cyc = figures(ooc)
+    figs = ip_figures(ip)
     b, o = ooc["B"]["area"], ooc["orig"]["area"]
     md = ["# Vivado results summary (generated by scripts/analyze_vivado.py from raw files in results/vivado/)\n",
           f"Measured source commit: `{measured}` (results/vivado/MEASURED_SOURCE_VERSION). Vivado v2025.1 "
           "(lin64), part xck26-sfvc784-2LV-c, run on a BU lab machine. Raw CSVs, logs and reports are kept unmodified.\n",
-          "## 1. AMD-IP functional simulation (xsim, real `axi_bram_ctrl_0`)\n",
-          "Single seed (101), configurations orig (A software), B and C16 only; C32/C64 were not simulated with the IP. "
-          "Each real-IP count is compared with the Verilator/behavioral-model run of the **same** case (seed 101), "
-          "not with multi-seed means.\n",
-          "| case | real-IP cycles | behavioral cycles (same case) | Δ | instrs | fetch ARs | table ARs | cache hits | result |",
-          "|---|---|---|---|---|---|---|---|---|"]
-    for s in ("smoke", "bench"):
-        for r in ip[s]:
-            md.append(f"| {r['name']} | {r['cycles']} | {r['behav_cycles']} | {r['cycles_minus_behav']} | {r['instrs']} | "
-                      f"{r['ar_fetch']} | {r['ar_tab']} | {r['cache_hits']} | pass ({r['x10']}) |")
-    md += ["", f"{len(ip['smoke'])}/{len(ip['smoke'])} smoke and {len(ip['bench'])}/{len(ip['bench'])} bench cases passed. "
-           "Every real-IP cycle count is exactly one below the behavioral count; instruction, fetch, table-read and "
-           "cache-hit counts are identical. Why −1: the behavioral testbench (sim/tb_top.sv) releases CPU and memory-model "
-           "reset together, so its first counted cycle carries no handshake while the model's registered ARREADY leaves "
-           "reset; the real-IP testbench preloads memory over AXI with the IP already out of reset, so that start-up "
-           "cycle does not exist. The difference is in the measurement window, not in the CPU.\n",
+          ]
+    md += ip_markdown(ip, measured, figs)
+    md += [
            "## 2. CPU-only out-of-context implementation (control_unit; no AXI IP, no BRAM, no board I/O)\n",
            "10 ns clock constraint; **assumed** 2 ns input and output delay on every AXI/debug port (same value for min "
            "and max); routed design. These are not full-system or on-board results.\n",
@@ -274,7 +493,8 @@ def main():
     if problems:
         md.append("## CONSISTENCY PROBLEMS\n" + "\n".join(f"* {p}" for p in problems))
     open(os.path.join(ROOT, "results", "vivado_summary.md"), "w").write("\n".join(md) + "\n")
-    json.dump(dict(measured_commit=measured, ip={k: v for k, v in ip.items()}, ooc=ooc, ooc_log=logs,
+    json.dump(dict(measured_commit=measured, ip={k: [{x: y for x, y in r.items() if x != "bench"} for r in v] for k, v in ip.items()},
+                   ip_figures=figs, ooc=ooc, ooc_log=logs,
                    area_vs_cycles_heldout_mean=cyc, problems=problems),
               open(os.path.join(ROOT, "results", "vivado_summary.json"), "w"), indent=1)
     print("\n".join(problems) if problems else "vivado evidence: ALL CONSISTENT")

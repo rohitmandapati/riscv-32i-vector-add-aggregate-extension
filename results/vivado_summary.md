@@ -4,36 +4,47 @@ Measured source commit: `1afa7b25645887f7d7b0fe6e49dd23e3514b10c6` (results/viva
 
 ## 1. AMD-IP functional simulation (xsim, real `axi_bram_ctrl_0`)
 
-Single seed (101), configurations orig (A software), B and C16 only; C32/C64 were not simulated with the IP. Each real-IP count is compared with the Verilator/behavioral-model run of the **same** case (seed 101), not with multi-seed means.
+Each real-IP count is compared with the Verilator/behavioral-model run of the **same** case (same binary, memory image and seed), never with multi-seed means of other cases. Cycles, instruction fetches, index reads, table reads, other reads, cache hits and cache misses are re-checked against both the case list and `results/bench.csv`.
 
-| case | real-IP cycles | behavioral cycles (same case) | Δ | instrs | fetch ARs | table ARs | cache hits | result |
-|---|---|---|---|---|---|---|---|---|
-| smoke_orig_hub_16 | 356 | 357 | -1 | 96 | 96 | 16 | 0 | pass (87d4fee7) |
-| smoke_B_hub_16 | 96 | 97 | -1 | 9 | 9 | 16 | 0 | pass (87d4fee7) |
-| smoke_C16_hub_16 | 92 | 93 | -1 | 9 | 9 | 14 | 2 | pass (87d4fee7) |
-| bench_orig_hub_256 | 5006 | 5007 | -1 | 1326 | 1326 | 256 | 0 | pass (3215a3e4) |
-| bench_orig_powerlaw_256 | 5006 | 5007 | -1 | 1326 | 1326 | 256 | 0 | pass (5d25d754) |
-| bench_orig_uniform_256 | 5006 | 5007 | -1 | 1326 | 1326 | 256 | 0 | pass (69c6828e) |
-| bench_orig_nonrepeat_256 | 5006 | 5007 | -1 | 1326 | 1326 | 256 | 0 | pass (58f33281) |
-| bench_orig_contiguous_256 | 5006 | 5007 | -1 | 1326 | 1326 | 256 | 0 | pass (be9ff917) |
-| bench_orig_hub_1024 | 19886 | 19887 | -1 | 5262 | 5262 | 1024 | 0 | pass (8221e51e) |
-| bench_orig_uniform_1024 | 19886 | 19887 | -1 | 5262 | 5262 | 1024 | 0 | pass (8aa71c79) |
-| bench_B_hub_256 | 1056 | 1057 | -1 | 9 | 9 | 256 | 0 | pass (3215a3e4) |
-| bench_B_powerlaw_256 | 1056 | 1057 | -1 | 9 | 9 | 256 | 0 | pass (5d25d754) |
-| bench_B_uniform_256 | 1056 | 1057 | -1 | 9 | 9 | 256 | 0 | pass (69c6828e) |
-| bench_B_nonrepeat_256 | 1056 | 1057 | -1 | 9 | 9 | 256 | 0 | pass (58f33281) |
-| bench_B_contiguous_256 | 1056 | 1057 | -1 | 9 | 9 | 256 | 0 | pass (be9ff917) |
-| bench_B_hub_1024 | 4128 | 4129 | -1 | 9 | 9 | 1024 | 0 | pass (8221e51e) |
-| bench_B_uniform_1024 | 4128 | 4129 | -1 | 9 | 9 | 1024 | 0 | pass (8aa71c79) |
-| bench_C16_hub_256 | 762 | 763 | -1 | 9 | 9 | 109 | 147 | pass (3215a3e4) |
-| bench_C16_powerlaw_256 | 968 | 969 | -1 | 9 | 9 | 212 | 44 | pass (5d25d754) |
-| bench_C16_uniform_256 | 1056 | 1057 | -1 | 9 | 9 | 256 | 0 | pass (69c6828e) |
-| bench_C16_nonrepeat_256 | 1056 | 1057 | -1 | 9 | 9 | 256 | 0 | pass (58f33281) |
-| bench_C16_contiguous_256 | 1056 | 1057 | -1 | 9 | 9 | 256 | 0 | pass (be9ff917) |
-| bench_C16_hub_1024 | 2892 | 2893 | -1 | 9 | 9 | 406 | 618 | pass (8221e51e) |
-| bench_C16_uniform_1024 | 4122 | 4123 | -1 | 9 | 9 | 1021 | 3 | pass (8aa71c79) |
+| set | configurations | cases | measured source commit | status |
+|---|---|---|---|---|
+| smoke | orig, B, C16 | 3 (N=16 hub, seed 101) | `1afa7b2` | 3/3 pass |
+| bench | orig, B, C16 | 21 (N=256 x 5 patterns + N=1024 hub/uniform, seed 101) | `1afa7b2` | 21/21 pass |
+| c3264 | C32, C64 | same 8 cases as smoke+bench, seed 101 | — | **not yet run** (vivado/run_ip_cache_sizes.sh) |
+| full1024 | all five | N=1024 x 5 patterns x seeds 101-103, minus cases above | — | **not yet run** (vivado/run_ip_cache_sizes.sh full1024) |
 
-3/3 smoke and 21/21 bench cases passed. Every real-IP cycle count is exactly one below the behavioral count; instruction, fetch, table-read and cache-hit counts are identical. Why −1: the behavioral testbench (sim/tb_top.sv) releases CPU and memory-model reset together, so its first counted cycle carries no handshake while the model's registered ARREADY leaves reset; the real-IP testbench preloads memory over AXI with the IP already out of reset, so that start-up cycle does not exist. The difference is in the measurement window, not in the CPU.
+| case | config | pattern | N | seed | real-IP cycles | behavioral cycles | Δ | instr fetches | index reads | table reads | cache hits | cache misses | result |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| smoke_orig_hub_16 | orig | hub | 16 | 101 | 356 | 357 | -1 | 96 | 16 | 16 | 0 | — | pass (87d4fee7) |
+| smoke_B_hub_16 | B | hub | 16 | 101 | 96 | 97 | -1 | 9 | 16 | 16 | 0 | — | pass (87d4fee7) |
+| smoke_C16_hub_16 | C16 | hub | 16 | 101 | 92 | 93 | -1 | 9 | 16 | 14 | 2 | — | pass (87d4fee7) |
+| bench_orig_hub_256 | orig | hub | 256 | 101 | 5006 | 5007 | -1 | 1326 | 256 | 256 | 0 | 0 ‡ | pass (3215a3e4) |
+| bench_orig_powerlaw_256 | orig | powerlaw | 256 | 101 | 5006 | 5007 | -1 | 1326 | 256 | 256 | 0 | 0 ‡ | pass (5d25d754) |
+| bench_orig_uniform_256 | orig | uniform | 256 | 101 | 5006 | 5007 | -1 | 1326 | 256 | 256 | 0 | 0 ‡ | pass (69c6828e) |
+| bench_orig_nonrepeat_256 | orig | nonrepeat | 256 | 101 | 5006 | 5007 | -1 | 1326 | 256 | 256 | 0 | 0 ‡ | pass (58f33281) |
+| bench_orig_contiguous_256 | orig | contiguous | 256 | 101 | 5006 | 5007 | -1 | 1326 | 256 | 256 | 0 | 0 ‡ | pass (be9ff917) |
+| bench_orig_hub_1024 | orig | hub | 1024 | 101 | 19886 | 19887 | -1 | 5262 | 1024 | 1024 | 0 | 0 ‡ | pass (8221e51e) |
+| bench_orig_uniform_1024 | orig | uniform | 1024 | 101 | 19886 | 19887 | -1 | 5262 | 1024 | 1024 | 0 | 0 ‡ | pass (8aa71c79) |
+| bench_B_hub_256 | B | hub | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 0 ‡ | pass (3215a3e4) |
+| bench_B_powerlaw_256 | B | powerlaw | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 0 ‡ | pass (5d25d754) |
+| bench_B_uniform_256 | B | uniform | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 0 ‡ | pass (69c6828e) |
+| bench_B_nonrepeat_256 | B | nonrepeat | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 0 ‡ | pass (58f33281) |
+| bench_B_contiguous_256 | B | contiguous | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 0 ‡ | pass (be9ff917) |
+| bench_B_hub_1024 | B | hub | 1024 | 101 | 4128 | 4129 | -1 | 9 | 1024 | 1024 | 0 | 0 ‡ | pass (8221e51e) |
+| bench_B_uniform_1024 | B | uniform | 1024 | 101 | 4128 | 4129 | -1 | 9 | 1024 | 1024 | 0 | 0 ‡ | pass (8aa71c79) |
+| bench_C16_hub_256 | C16 | hub | 256 | 101 | 762 | 763 | -1 | 9 | 256 | 109 | 147 | 109 ‡ | pass (3215a3e4) |
+| bench_C16_powerlaw_256 | C16 | powerlaw | 256 | 101 | 968 | 969 | -1 | 9 | 256 | 212 | 44 | 212 ‡ | pass (5d25d754) |
+| bench_C16_uniform_256 | C16 | uniform | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 256 ‡ | pass (69c6828e) |
+| bench_C16_nonrepeat_256 | C16 | nonrepeat | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 256 ‡ | pass (58f33281) |
+| bench_C16_contiguous_256 | C16 | contiguous | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 256 ‡ | pass (be9ff917) |
+| bench_C16_hub_1024 | C16 | hub | 1024 | 101 | 2892 | 2893 | -1 | 9 | 1024 | 406 | 618 | 406 ‡ | pass (8221e51e) |
+| bench_C16_uniform_1024 | C16 | uniform | 1024 | 101 | 4122 | 4123 | -1 | 9 | 1024 | 1021 | 3 | 1021 ‡ | pass (8aa71c79) |
+
+‡ smoke/bench were run before the runner recorded cache misses: the value shown is the behavioral one (results/bench.csv), not a real-IP measurement. For smoke (N=16, not in bench.csv) it is omitted.
+
+All 24 real-IP cases passed; in every one the real-IP cycle count is exactly one below the behavioral count and every other counter the run recorded is identical. Why −1: the behavioral testbench (sim/tb_top.sv) releases CPU and memory-model reset together, so its first counted cycle carries no handshake while the model's registered ARREADY leaves reset; the real-IP testbench preloads memory over AXI with the IP already out of reset, so that start-up cycle does not exist. The difference is in the measurement window, not in the CPU.
+
+Figures: `results/figures/ip_cycles_seed101.png` (speedup over A, all five configurations, seed 101; solid bars = real-IP, dashed outlines = not yet run with the IP; black line = behavioral run of the same case). `ip_cycles_n1024_3seeds.png` is not generated: 69 of 75 N=1024 cases not yet run with the IP.
 
 ## 2. CPU-only out-of-context implementation (control_unit; no AXI IP, no BRAM, no board I/O)
 

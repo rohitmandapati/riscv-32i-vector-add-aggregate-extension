@@ -174,7 +174,49 @@ git history at all.
 * Full-system (CPU + AXI BRAM IP) implementation: no result. A
   BRAM-capacity problem with the 1 MiB IP is anticipated, not observed.
 * Execution on an FPGA board.
-* Real-IP simulation of C32/C64, of other seeds, and of the `slow`-like
-  timing (the committed IP has one fixed timing).
+* Real-IP simulation of C32/C64 and of seeds 102–103: **prepared, not yet
+  run** (see "C32/C64 real-IP preparation" below). Real-IP simulation of
+  the `slow`-like timing: not possible with the committed IP (one fixed
+  timing).
 * Waveform screenshots from xsim. The report uses Verilator VCD renderings.
 * A `SINGLE_PORT_BRAM=1` vs `=0` timing comparison (Vivado only).
+
+## C32/C64 real-IP preparation (2026-12-08; not yet run in Vivado)
+
+* New case sets (`scripts/export_vivado_cases.py`): `c3264` is the same 8
+  seed-101 cases as smoke+bench (hub N=16; five patterns at N=256; hub and
+  uniform at N=1024) for C32 and C64 only, 16 runs. `full1024` (optional)
+  is N=1024 for all five patterns, seeds 101–103 and all five
+  configurations, minus the 10 N=1024 cases already in bench/c3264: 65
+  runs. C32/C64 use the existing `B_redsum_*_101.hex` images. The exporter
+  never rewrites an existing image with different content. Regenerating
+  left `smoke.csv`, `bench.csv` and all 16 earlier images byte-identical.
+* RTL, baseline, `tb_ip_top.sv`, the IP `.xci` and the smoke/bench cases
+  are unchanged since the measured commit `1afa7b2`, checked with git diff.
+  So the testbench, measurement window and pass criterion are the ones
+  used for C16.
+* `vivado/run_ip_sim.tcl` changes (runner only):
+  * each set builds in `build_vivado/<set>/` and refuses to overwrite an
+    existing `results/vivado/ip_<set>.csv`;
+  * it keeps every case's raw RESULT line (`ip_<set>_raw.txt`) and xsim
+    database (`build_vivado/<set>/wdb/`), removing the previous database
+    first so that a failed launch cannot leave a stale one behind;
+  * it adds the columns ar_other, cache_misses, mem_result, timeout and the
+    matching behavioral values.
+* Driver `vivado/run_ip_cache_sizes.sh`: checks the Vivado version (2025.1
+  required), the input SHA-256 manifest, that no earlier output exists, and
+  afterwards that every pre-existing result/waveform file is unchanged.
+  Tested with a fake `vivado` (mocked Tcl commands): success, a failing
+  case (exit 1), a rerun (refused, exit 2), a tampered input (refused, exit
+  2), and a modified pre-existing result (exit 3).
+* Pre-check without Vivado (`scripts/precheck_ip_cases.py c3264
+  full1024`): all 81 cases ran through `tb_ip_top.sv` with the behavioral
+  stand-in for the IP. All passed, with every counter equal to the
+  behavioral reference and cycles = behavioral − 1. This validates the
+  case files only. It is **not** a real-IP result.
+* `scripts/analyze_vivado.py` picks up `ip_c3264.csv` / `ip_full1024.csv`
+  once imported. It checks every counter against the case list,
+  `results/bench.csv` and the raw RESULT lines, and draws
+  `results/figures/ip_cycles_seed101.png`, plus `ip_cycles_n1024_3seeds.png`
+  only when all 75 N=1024 cases exist. Until then the figure shows C32/C64
+  as dashed outlines labelled "not run".

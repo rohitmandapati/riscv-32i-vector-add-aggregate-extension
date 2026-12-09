@@ -123,8 +123,9 @@ match commit `13661534` (`scripts/verify_baseline.py`).
    xsim with the real `axi_bram_ctrl_0` later matched it** on all 24
    real-IP cases (seed 101; orig/B/C16): identical instruction, fetch,
    table-read and cache-hit counts, and cycles exactly −1, because the
-   real-IP testbench has no start-up cycle. C32/C64 and the `slow` preset
-   have no real-IP counterpart. The real-IP testbench's own logic is also
+   real-IP testbench has no start-up cycle. C32/C64 have no real-IP
+   counterpart yet (runs prepared in `vivado/run_ip_cache_sizes.sh`); the
+   `slow` preset has none. The real-IP testbench's own logic is also
    checked without Vivado by `scripts/check_ip_tb_logic.py`, against a
    labelled behavioral stand-in (`sim/stubs/`).
 

@@ -20,7 +20,8 @@ and [docs/REPORT_DRAFT.md](docs/REPORT_DRAFT.md) and [SUBMISSION_CHECKLIST.md](S
 >    the 1,980-run benchmark (multi-seed). The headline below comes from here.
 > 2. **AMD-IP functional simulation** (Vivado 2025.1 xsim with the real
 >    `axi_bram_ctrl_0`): 3 smoke + 21 benchmark cases, seed 101 only,
->    orig/B/C16 only (C32/C64 not simulated with the IP).
+>    orig/B/C16 only. The same 8 cases for C32/C64 are prepared
+>    (`vivado/run_ip_cache_sizes.sh`) but **not yet run**.
 > 3. **CPU-only out-of-context implementation** (Vivado 2025.1, routed,
 >    xck26): `control_unit` alone, orig/B/C16/C32/C64, at a 10 ns constraint
 >    with *assumed* 2 ns I/O delays.
@@ -102,8 +103,11 @@ sim/          Verilator testbench + BEHAVIORAL AXI4-Lite memory model
 sw/           assembler wrapper + ISA-subset checker, programs, data generator, tests
 scripts/      sim.py (build/run), run_tests.py, run_bench.py, analyze.py, waveforms.py
 baseline/     pinned verbatim copy of Rohit's original RTL (configuration A hardware)
-vivado/       real-IP testbench, Vivado Tcl flows, exported cases (byte-identical to the
-              measured commit 1afa7b2; their "NOT YET RUN" header comments predate the run)
+vivado/       real-IP testbench, Vivado Tcl flows, exported cases. tb_ip_top.sv, the
+              synthesis flows and the smoke/bench cases are byte-identical to the measured
+              commit 1afa7b2 (their "NOT YET RUN" header comments predate the run);
+              run_ip_sim.tcl later gained per-set build directories, an overwrite guard
+              and extra output columns, and run_ip_cache_sizes.sh was added for C32/C64
 results/      bench.csv, tests.json, summary.md/json, figures/, waveforms/,
               vivado/ (raw Vivado CSVs, logs, reports), vivado_summary.md/json
 docs/         ISA spec, literature, report outline
@@ -164,15 +168,30 @@ vivado -mode batch -nojournal -source vivado/run_ip_sim.tcl -tclargs smoke   # o
 vivado -mode batch -nojournal -source vivado/run_ip_sim.tcl -tclargs bench   # 21 representative cases
 vivado -mode batch -nojournal -source vivado/synth_ooc.tcl                   # CPU-only OOC, orig/B/C16/C32/C64
 vivado -mode batch -nojournal -source vivado/synth_system.tcl [-tclargs all] # CPU + AXI BRAM IP
+# cache sizes not yet run with the IP (do not repeat orig/B/C16):
+bash vivado/run_ip_cache_sizes.sh            # c3264: C32 + C64, the same 8 seed-101 cases (16 runs)
+bash vivado/run_ip_cache_sizes.sh full1024   # optional: N=1024, 5 patterns, seeds 101-103 (65 runs)
 ```
+
+`run_ip_cache_sizes.sh` verifies the SHA-256 of every input (RTL, baseline,
+testbench, IP `.xci`, case list, memory images) against
+`vivado/cases/<set>.inputs.sha256`, refuses to overwrite earlier output, and
+afterwards checks that every pre-existing file under `results/` and every
+`*.wdb`/`*.result` under `build_vivado/` is unchanged. Each set builds in its
+own `build_vivado/<set>/` and keeps one waveform database per case
+(`build_vivado/<set>/wdb/`). Before using Vivado time,
+`python3 scripts/precheck_ip_cases.py c3264 full1024` runs every case through
+the same testbench with the behavioral stand-in for the IP (not a Vivado
+result).
 
 No full-system result exists yet. As configured, the 1 MiB IP needs
 about 228 RAMB36 and the xck26 has 144 (vendor data), so a capacity failure
 is *anticipated* but not observed. The script records whatever happens and
 does not resize the IP.
 
-Outputs go to `results/vivado/`: `ip_smoke.csv`, `ip_bench.csv` (real-IP
-cycles next to the behavioral cycles for the same case), `ooc_summary.csv`,
+Outputs go to `results/vivado/`: `ip_smoke.csv`, `ip_bench.csv`, and later
+`ip_c3264.csv`/`ip_full1024.csv` with `_raw.txt` and `.SOURCE_VERSION` (real-IP
+counts next to the behavioral counts for the same case), `ooc_summary.csv`,
 `system_summary.csv`, the per-config `.rpt` files and the `.log` files. The
 `.rpt`/`.log` files under `results/vivado/` are deliberately committed even
 though `.gitignore` excludes those extensions elsewhere. The cases in

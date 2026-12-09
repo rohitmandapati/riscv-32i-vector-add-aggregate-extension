@@ -22,7 +22,11 @@
     "expect": "87d4fee7",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "hub",
+    "n": 16,
+    "seed": "101",
+    "program": "A_unroll16"
    },
    {
     "name": "smoke_B_hub_16",
@@ -44,7 +48,11 @@
     "expect": "87d4fee7",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "hub",
+    "n": 16,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "smoke_C16_hub_16",
@@ -66,7 +74,11 @@
     "expect": "87d4fee7",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "hub",
+    "n": 16,
+    "seed": "101",
+    "program": "B_redsum"
    }
   ],
   "bench": [
@@ -90,7 +102,11 @@
     "expect": "3215a3e4",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "hub",
+    "n": 256,
+    "seed": "101",
+    "program": "A_unroll16"
    },
    {
     "name": "bench_orig_powerlaw_256",
@@ -112,7 +128,11 @@
     "expect": "5d25d754",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "powerlaw",
+    "n": 256,
+    "seed": "101",
+    "program": "A_unroll16"
    },
    {
     "name": "bench_orig_uniform_256",
@@ -134,7 +154,11 @@
     "expect": "69c6828e",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "uniform",
+    "n": 256,
+    "seed": "101",
+    "program": "A_unroll16"
    },
    {
     "name": "bench_orig_nonrepeat_256",
@@ -156,7 +180,11 @@
     "expect": "58f33281",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "nonrepeat",
+    "n": 256,
+    "seed": "101",
+    "program": "A_unroll16"
    },
    {
     "name": "bench_orig_contiguous_256",
@@ -178,7 +206,11 @@
     "expect": "be9ff917",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "contiguous",
+    "n": 256,
+    "seed": "101",
+    "program": "A_unroll16"
    },
    {
     "name": "bench_orig_hub_1024",
@@ -200,7 +232,11 @@
     "expect": "8221e51e",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "hub",
+    "n": 1024,
+    "seed": "101",
+    "program": "A_unroll16"
    },
    {
     "name": "bench_orig_uniform_1024",
@@ -222,7 +258,11 @@
     "expect": "8aa71c79",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "uniform",
+    "n": 1024,
+    "seed": "101",
+    "program": "A_unroll16"
    },
    {
     "name": "bench_B_hub_256",
@@ -244,7 +284,11 @@
     "expect": "3215a3e4",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "hub",
+    "n": 256,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_B_powerlaw_256",
@@ -266,7 +310,11 @@
     "expect": "5d25d754",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "powerlaw",
+    "n": 256,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_B_uniform_256",
@@ -288,7 +336,11 @@
     "expect": "69c6828e",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "uniform",
+    "n": 256,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_B_nonrepeat_256",
@@ -310,7 +362,11 @@
     "expect": "58f33281",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "nonrepeat",
+    "n": 256,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_B_contiguous_256",
@@ -332,7 +388,11 @@
     "expect": "be9ff917",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "contiguous",
+    "n": 256,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_B_hub_1024",
@@ -354,7 +414,11 @@
     "expect": "8221e51e",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "hub",
+    "n": 1024,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_B_uniform_1024",
@@ -376,7 +440,11 @@
     "expect": "8aa71c79",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "uniform",
+    "n": 1024,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_C16_hub_256",
@@ -398,7 +466,11 @@
     "expect": "3215a3e4",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "hub",
+    "n": 256,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_C16_powerlaw_256",
@@ -420,7 +492,11 @@
     "expect": "5d25d754",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "powerlaw",
+    "n": 256,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_C16_uniform_256",
@@ -442,7 +518,11 @@
     "expect": "69c6828e",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "uniform",
+    "n": 256,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_C16_nonrepeat_256",
@@ -464,7 +544,11 @@
     "expect": "58f33281",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "nonrepeat",
+    "n": 256,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_C16_contiguous_256",
@@ -486,7 +570,11 @@
     "expect": "be9ff917",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "contiguous",
+    "n": 256,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_C16_hub_1024",
@@ -508,7 +596,11 @@
     "expect": "8221e51e",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "hub",
+    "n": 1024,
+    "seed": "101",
+    "program": "B_redsum"
    },
    {
     "name": "bench_C16_uniform_1024",
@@ -530,9 +622,21 @@
     "expect": "8aa71c79",
     "vivado": "2025.1",
     "watchdog": "none",
-    "fail_reason": ""
+    "fail_reason": "",
+    "pattern": "uniform",
+    "n": 1024,
+    "seed": "101",
+    "program": "B_redsum"
    }
   ]
+ },
+ "ip_figures": {
+  "ip_cycles_seed101.png": {
+   "missing_real_ip": 14
+  },
+  "ip_cycles_n1024_3seeds.png": {
+   "not_generated": "69 of 75 N=1024 cases not yet run with the IP"
+  }
  },
  "ooc": {
   "orig": {
