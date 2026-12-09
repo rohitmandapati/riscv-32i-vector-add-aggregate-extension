@@ -1,0 +1,5 @@
+config,luts,registers,bram_tiles,wns_ns,whs_ns,status
+A4,1578,1152,32,2.578,0.101,timing_met
+S4,2221,1675,32,2.342,0.055,timing_met
+W4,2228,1677,32,2.425,0.064,timing_met
+P4,2463,1679,32,2.162,0.055,timing_met
