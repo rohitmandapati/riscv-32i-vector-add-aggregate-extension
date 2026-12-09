@@ -1,0 +1,16 @@
+c3264_C32_hub_16_s101 RESULT pass=1 cycles=92 instrs=9 ar_fetch=9 ar_idx=16 ar_tab=14 ar_other=0 cache_hits=2 cache_misses=14 error=0 x10=87d4fee7 mem_result=87d4fee7 timeout=0 watchdog=none
+c3264_C32_hub_256_s101 RESULT pass=1 cycles=708 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=82 ar_other=0 cache_hits=174 cache_misses=82 error=0 x10=3215a3e4 mem_result=3215a3e4 timeout=0 watchdog=none
+c3264_C32_powerlaw_256_s101 RESULT pass=1 cycles=922 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=189 ar_other=0 cache_hits=67 cache_misses=189 error=0 x10=5d25d754 mem_result=5d25d754 timeout=0 watchdog=none
+c3264_C32_uniform_256_s101 RESULT pass=1 cycles=1054 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=255 ar_other=0 cache_hits=1 cache_misses=255 error=0 x10=69c6828e mem_result=69c6828e timeout=0 watchdog=none
+c3264_C32_nonrepeat_256_s101 RESULT pass=1 cycles=1056 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=256 ar_other=0 cache_hits=0 cache_misses=256 error=0 x10=58f33281 mem_result=58f33281 timeout=0 watchdog=none
+c3264_C32_contiguous_256_s101 RESULT pass=1 cycles=1056 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=256 ar_other=0 cache_hits=0 cache_misses=256 error=0 x10=be9ff917 mem_result=be9ff917 timeout=0 watchdog=none
+c3264_C32_hub_1024_s101 RESULT pass=1 cycles=2634 instrs=9 ar_fetch=9 ar_idx=1024 ar_tab=277 ar_other=0 cache_hits=747 cache_misses=277 error=0 x10=8221e51e mem_result=8221e51e timeout=0 watchdog=none
+c3264_C32_uniform_1024_s101 RESULT pass=1 cycles=4112 instrs=9 ar_fetch=9 ar_idx=1024 ar_tab=1016 ar_other=0 cache_hits=8 cache_misses=1016 error=0 x10=8aa71c79 mem_result=8aa71c79 timeout=0 watchdog=none
+c3264_C64_hub_16_s101 RESULT pass=1 cycles=92 instrs=9 ar_fetch=9 ar_idx=16 ar_tab=14 ar_other=0 cache_hits=2 cache_misses=14 error=0 x10=87d4fee7 mem_result=87d4fee7 timeout=0 watchdog=none
+c3264_C64_hub_256_s101 RESULT pass=1 cycles=678 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=67 ar_other=0 cache_hits=189 cache_misses=67 error=0 x10=3215a3e4 mem_result=3215a3e4 timeout=0 watchdog=none
+c3264_C64_powerlaw_256_s101 RESULT pass=1 cycles=898 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=177 ar_other=0 cache_hits=79 cache_misses=177 error=0 x10=5d25d754 mem_result=5d25d754 timeout=0 watchdog=none
+c3264_C64_uniform_256_s101 RESULT pass=1 cycles=1054 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=255 ar_other=0 cache_hits=1 cache_misses=255 error=0 x10=69c6828e mem_result=69c6828e timeout=0 watchdog=none
+c3264_C64_nonrepeat_256_s101 RESULT pass=1 cycles=1056 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=256 ar_other=0 cache_hits=0 cache_misses=256 error=0 x10=58f33281 mem_result=58f33281 timeout=0 watchdog=none
+c3264_C64_contiguous_256_s101 RESULT pass=1 cycles=1056 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=256 ar_other=0 cache_hits=0 cache_misses=256 error=0 x10=be9ff917 mem_result=be9ff917 timeout=0 watchdog=none
+c3264_C64_hub_1024_s101 RESULT pass=1 cycles=2490 instrs=9 ar_fetch=9 ar_idx=1024 ar_tab=205 ar_other=0 cache_hits=819 cache_misses=205 error=0 x10=8221e51e mem_result=8221e51e timeout=0 watchdog=none
+c3264_C64_uniform_1024_s101 RESULT pass=1 cycles=4090 instrs=9 ar_fetch=9 ar_idx=1024 ar_tab=1005 ar_other=0 cache_hits=19 cache_misses=1005 error=0 x10=8aa71c79 mem_result=8aa71c79 timeout=0 watchdog=none

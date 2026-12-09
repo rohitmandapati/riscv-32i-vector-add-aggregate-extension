@@ -10,8 +10,8 @@ Each real-IP count is compared with the Verilator/behavioral-model run of the **
 |---|---|---|---|---|
 | smoke | orig, B, C16 | 3 (N=16 hub, seed 101) | `1afa7b2` | 3/3 pass |
 | bench | orig, B, C16 | 21 (N=256 x 5 patterns + N=1024 hub/uniform, seed 101) | `1afa7b2` | 21/21 pass |
-| c3264 | C32, C64 | same 8 cases as smoke+bench, seed 101 | — | **not yet run** (vivado/run_ip_cache_sizes.sh) |
-| full1024 | all five | N=1024 x 5 patterns x seeds 101-103, minus cases above | — | **not yet run** (vivado/run_ip_cache_sizes.sh full1024) |
+| c3264 | C32, C64 | 16 (same 8 cases as smoke+bench, seed 101) | `3aeb40f` | 16/16 pass |
+| full1024 | all five | 65 (N=1024 x 5 patterns x seeds 101-103, minus cases above) | `3aeb40f` | 65/65 pass |
 
 | case | config | pattern | N | seed | real-IP cycles | behavioral cycles | Δ | instr fetches | index reads | table reads | cache hits | cache misses | result |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -39,12 +39,48 @@ Each real-IP count is compared with the Verilator/behavioral-model run of the **
 | bench_C16_contiguous_256 | C16 | contiguous | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 256 ‡ | pass (be9ff917) |
 | bench_C16_hub_1024 | C16 | hub | 1024 | 101 | 2892 | 2893 | -1 | 9 | 1024 | 406 | 618 | 406 ‡ | pass (8221e51e) |
 | bench_C16_uniform_1024 | C16 | uniform | 1024 | 101 | 4122 | 4123 | -1 | 9 | 1024 | 1021 | 3 | 1021 ‡ | pass (8aa71c79) |
+| c3264_C32_hub_16_s101 | C32 | hub | 16 | 101 | 92 | 93 | -1 | 9 | 16 | 14 | 2 | 14 | pass (87d4fee7) |
+| c3264_C32_hub_256_s101 | C32 | hub | 256 | 101 | 708 | 709 | -1 | 9 | 256 | 82 | 174 | 82 | pass (3215a3e4) |
+| c3264_C32_powerlaw_256_s101 | C32 | powerlaw | 256 | 101 | 922 | 923 | -1 | 9 | 256 | 189 | 67 | 189 | pass (5d25d754) |
+| c3264_C32_uniform_256_s101 | C32 | uniform | 256 | 101 | 1054 | 1055 | -1 | 9 | 256 | 255 | 1 | 255 | pass (69c6828e) |
+| c3264_C32_nonrepeat_256_s101 | C32 | nonrepeat | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 256 | pass (58f33281) |
+| c3264_C32_contiguous_256_s101 | C32 | contiguous | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 256 | pass (be9ff917) |
+| c3264_C32_hub_1024_s101 | C32 | hub | 1024 | 101 | 2634 | 2635 | -1 | 9 | 1024 | 277 | 747 | 277 | pass (8221e51e) |
+| c3264_C32_uniform_1024_s101 | C32 | uniform | 1024 | 101 | 4112 | 4113 | -1 | 9 | 1024 | 1016 | 8 | 1016 | pass (8aa71c79) |
+| c3264_C64_hub_16_s101 | C64 | hub | 16 | 101 | 92 | 93 | -1 | 9 | 16 | 14 | 2 | 14 | pass (87d4fee7) |
+| c3264_C64_hub_256_s101 | C64 | hub | 256 | 101 | 678 | 679 | -1 | 9 | 256 | 67 | 189 | 67 | pass (3215a3e4) |
+| c3264_C64_powerlaw_256_s101 | C64 | powerlaw | 256 | 101 | 898 | 899 | -1 | 9 | 256 | 177 | 79 | 177 | pass (5d25d754) |
+| c3264_C64_uniform_256_s101 | C64 | uniform | 256 | 101 | 1054 | 1055 | -1 | 9 | 256 | 255 | 1 | 255 | pass (69c6828e) |
+| c3264_C64_nonrepeat_256_s101 | C64 | nonrepeat | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 256 | pass (58f33281) |
+| c3264_C64_contiguous_256_s101 | C64 | contiguous | 256 | 101 | 1056 | 1057 | -1 | 9 | 256 | 256 | 0 | 256 | pass (be9ff917) |
+| c3264_C64_hub_1024_s101 | C64 | hub | 1024 | 101 | 2490 | 2491 | -1 | 9 | 1024 | 205 | 819 | 205 | pass (8221e51e) |
+| c3264_C64_uniform_1024_s101 | C64 | uniform | 1024 | 101 | 4090 | 4091 | -1 | 9 | 1024 | 1005 | 19 | 1005 | pass (8aa71c79) |
 
 ‡ smoke/bench were run before the runner recorded cache misses: the value shown is the behavioral one (results/bench.csv), not a real-IP measurement. For smoke (N=16, not in bench.csv) it is omitted.
 
-All 24 real-IP cases passed; in every one the real-IP cycle count is exactly one below the behavioral count and every other counter the run recorded is identical. Why −1: the behavioral testbench (sim/tb_top.sv) releases CPU and memory-model reset together, so its first counted cycle carries no handshake while the model's registered ARREADY leaves reset; the real-IP testbench preloads memory over AXI with the IP already out of reset, so that start-up cycle does not exist. The difference is in the measurement window, not in the CPU.
+All 105 real-IP cases passed; in every one the real-IP cycle count is exactly one below the behavioral count and every other counter the run recorded is identical. Why −1: the behavioral testbench (sim/tb_top.sv) releases CPU and memory-model reset together, so its first counted cycle carries no handshake while the model's registered ARREADY leaves reset; the real-IP testbench preloads memory over AXI with the IP already out of reset, so that start-up cycle does not exist. The difference is in the measurement window, not in the CPU.
 
-Figures: `results/figures/ip_cycles_seed101.png` (speedup over A, all five configurations, seed 101; solid bars = real-IP, dashed outlines = not yet run with the IP; black line = behavioral run of the same case). `ip_cycles_n1024_3seeds.png` is not generated: 69 of 75 N=1024 cases not yet run with the IP.
+Speedup over A computed from real-IP cycles only (seed 101, N=1024):
+
+| pattern | A (orig CPU, scalar SW) | B (redsum) | C16 | C32 | C64 |
+|---|---|---|---|---|---|
+| hub | 1.00× (19,886 cyc) | 4.82× (4,128 cyc) | 6.88× (2,892 cyc) | 7.55× (2,634 cyc) | 7.99× (2,490 cyc) |
+| powerlaw | 1.00× (19,886 cyc) | 4.82× (4,128 cyc) | 5.31× (3,748 cyc) | 5.50× (3,618 cyc) | 5.78× (3,442 cyc) |
+| uniform | 1.00× (19,886 cyc) | 4.82× (4,128 cyc) | 4.82× (4,122 cyc) | 4.84× (4,112 cyc) | 4.86× (4,090 cyc) |
+| nonrepeat | 1.00× (19,886 cyc) | 4.82× (4,128 cyc) | 4.82× (4,128 cyc) | 4.82× (4,128 cyc) | 4.82× (4,128 cyc) |
+| contiguous | 1.00× (19,886 cyc) | 4.82× (4,128 cyc) | 4.82× (4,128 cyc) | 4.82× (4,128 cyc) | 4.82× (4,128 cyc) |
+
+Real-IP N=1024, mean cycles over seeds 101-103 (behavioral mean of the same cases in brackets):
+
+| pattern | A (orig CPU, scalar SW) | B (redsum) | C16 | C32 | C64 |
+|---|---|---|---|---|---|
+| hub | 19,886.0 [19,887.0] | 4,128.0 [4,129.0] | 2,958.0 [2,959.0] | 2,578.0 [2,579.0] | 2,467.3 [2,468.3] |
+| powerlaw | 19,886.0 [19,887.0] | 4,128.0 [4,129.0] | 3,794.0 [3,795.0] | 3,666.7 [3,667.7] | 3,480.0 [3,481.0] |
+| uniform | 19,886.0 [19,887.0] | 4,128.0 [4,129.0] | 4,124.0 [4,125.0] | 4,118.0 [4,119.0] | 4,103.3 [4,104.3] |
+| nonrepeat | 19,886.0 [19,887.0] | 4,128.0 [4,129.0] | 4,128.0 [4,129.0] | 4,128.0 [4,129.0] | 4,128.0 [4,129.0] |
+| contiguous | 19,886.0 [19,887.0] | 4,128.0 [4,129.0] | 4,128.0 [4,129.0] | 4,128.0 [4,129.0] | 4,128.0 [4,129.0] |
+
+Figures: `results/figures/ip_cycles_seed101.png` (speedup over A, all five configurations, seed 101; solid bars = real-IP, dashed outlines = not yet run with the IP; black line = behavioral run of the same case); `results/figures/ip_cycles_n1024_3seeds.png` (N=1024, all patterns, seeds 101-103).
 
 ## 2. CPU-only out-of-context implementation (control_unit; no AXI IP, no BRAM, no board I/O)
 
