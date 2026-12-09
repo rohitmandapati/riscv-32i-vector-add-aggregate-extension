@@ -4,8 +4,9 @@
 > the behavioral memory model, not a demonstrated FPGA throughput.
 
 Results E0–E6 come from RTL simulation (Verilator 5.054) of the CPU with
-the **behavioral AXI4-Lite memory model**. E7 (AMD-IP functional
-simulation) and E8 (CPU-only implementation) come from Vivado 2025.1. Keep
+the **behavioral AXI4-Lite memory model**. E7, E9 and E10 (AMD-IP
+functional simulation) and E8 (CPU-only implementation) come from Vivado
+2025.1. Keep
 the three evidence classes apart. The
 machine-readable data are `results/bench.csv` (one row per run, including
 the commit, configuration, seed, correctness, cycles, instructions, AXI reads
@@ -174,7 +175,80 @@ git history at all.
 * Full-system (CPU + AXI BRAM IP) implementation: no result. A
   BRAM-capacity problem with the 1 MiB IP is anticipated, not observed.
 * Execution on an FPGA board.
-* Real-IP simulation of C32/C64, of other seeds, and of the `slow`-like
-  timing (the committed IP has one fixed timing).
-* Waveform screenshots from xsim. The report uses Verilator VCD renderings.
+* Real-IP simulation of the `slow`-like timing: not possible with the
+  committed IP (one fixed timing). C32/C64 and seeds 102–103 were run
+  later; see "Final outcomes" (E9, E10).
+* Vivado (real-IP or OOC) runs of the merged `control_unit.sv` (after the
+  four-feature merge); only Verilator equivalence was checked (E11).
 * A `SINGLE_PORT_BRAM=1` vs `=0` timing comparison (Vivado only).
+
+## C32/C64 real-IP preparation (2026-12-08; run afterwards, see E9/E10)
+
+* New case sets (`scripts/export_vivado_cases.py`): `c3264` is the same 8
+  seed-101 cases as smoke+bench (hub N=16; five patterns at N=256; hub and
+  uniform at N=1024) for C32 and C64 only, 16 runs. `full1024` (optional)
+  is N=1024 for all five patterns, seeds 101–103 and all five
+  configurations, minus the 10 N=1024 cases already in bench/c3264: 65
+  runs. C32/C64 use the existing `B_redsum_*_101.hex` images. The exporter
+  never rewrites an existing image with different content. Regenerating
+  left `smoke.csv`, `bench.csv` and all 16 earlier images byte-identical.
+* RTL, baseline, `tb_ip_top.sv`, the IP `.xci` and the smoke/bench cases
+  are unchanged since the measured commit `1afa7b2`, checked with git diff.
+  So the testbench, measurement window and pass criterion are the ones
+  used for C16.
+* `vivado/run_ip_sim.tcl` changes (runner only):
+  * each set builds in `build_vivado/<set>/` and refuses to overwrite an
+    existing `results/vivado/ip_<set>.csv`;
+  * it keeps every case's raw RESULT line (`ip_<set>_raw.txt`) and xsim
+    database (`build_vivado/<set>/wdb/`), removing the previous database
+    first so that a failed launch cannot leave a stale one behind;
+  * it adds the columns ar_other, cache_misses, mem_result, timeout and the
+    matching behavioral values.
+* Driver `vivado/run_ip_cache_sizes.sh`: checks the Vivado version (2025.1
+  required), the input SHA-256 manifest, that no earlier output exists, and
+  afterwards that every pre-existing result/waveform file is unchanged.
+  Tested with a fake `vivado` (mocked Tcl commands): success, a failing
+  case (exit 1), a rerun (refused, exit 2), a tampered input (refused, exit
+  2), and a modified pre-existing result (exit 3).
+* Pre-check without Vivado (`scripts/precheck_ip_cases.py c3264
+  full1024`): all 81 cases ran through `tb_ip_top.sv` with the behavioral
+  stand-in for the IP. All passed, with every counter equal to the
+  behavioral reference and cycles = behavioral − 1. This validates the
+  case files only. It is **not** a real-IP result.
+* `scripts/analyze_vivado.py` picks up `ip_c3264.csv` / `ip_full1024.csv`
+  once imported. It checks every counter against the case list,
+  `results/bench.csv` and the raw RESULT lines, and draws
+  `results/figures/ip_cycles_seed101.png`, plus `ip_cycles_n1024_3seeds.png`
+  only when all 75 N=1024 cases exist. Until then the figure shows C32/C64
+  as dashed outlines labelled "not run".
+
+## Final outcomes (2026-12-08)
+
+| # | question | setup | result | status |
+|---|---|---|---|---|
+| E9 | Does the real IP match the behavioral model for C32/C64? | Vivado 2025.1 xsim on `cs730-test4.bu.edu`, set `c3264` (the same 8 seed-101 cases as C16), measured commit `3aeb40f`, `vivado/run_ip_cache_sizes.sh` | 16/16 pass with the correct sum. Cycles exactly −1, and every recorded counter (fetches, index/table/other reads, hits, misses) equals the behavioral run. Hub N=1024: C32 2,634 cycles (747 hits), C64 2,490 (819 hits) | confirmed |
+| E10 | Do the held-out three-seed results hold on the real IP for all patterns? | Set `full1024`: N=1024, five patterns, seeds 101–103, all five configurations, minus cases already run (65 runs), commit `3aeb40f` | 65/65 pass with the same −1 / identical-counter result. With E7 and E9, all 75 N=1024 cases are covered. Mean real-IP cycles: A 19,886; B 4,128; hub C16/C32/C64 2,958 / 2,578 / 2,467.3; powerlaw 3,794 / 3,666.7 / 3,480; uniform 4,124 / 4,118 / 4,103.3; nonrepeat and contiguous 4,128. Speedup A→C64: hub 8.06×, powerlaw 5.71× | confirmed; the behavioral means in E4/E5 carry over (each is real-IP + 1) |
+| E11 | Is the merged `control_unit.sv` (four-feature extension, `VECTOR_EN=0`) backward-compatible with the measured single-feature design? | Trial merge of this branch (`aa04d77`) with `main` (`d4a7d18`) in a scratch clone; Verilator 5.054 | 660/660 regression runs pass. All 1,980 benchmark rows identical to `results/bench.csv` (commit column ignored). 105/105 real-IP cases pass `tb_ip_top.sv` with the behavioral stand-in for the IP. Measurement audit ALL PASS. Four-feature smoke (`run_gnn4.py --set smoke`) 9/9 | equivalent in simulation. **Not** re-measured in Vivado: E7–E10 and E8 apply to `control_unit.sv` blob `3c2d93b` |
+
+Summary of the final evidence:
+
+* **Real IP.** 105/105 cases with the AMD `axi_bram_ctrl_0`, covering all
+  five configurations. Each real-IP cycle count equals the behavioral count
+  minus one start-up cycle, and every other recorded counter is identical.
+  Cross-checks (`scripts/analyze_vivado.py`) report "ALL CONSISTENT". Raw
+  evidence is in `results/vivado/ip_{smoke,bench,c3264,full1024}*`.
+* **Implementation.** CPU-only OOC numbers (E8) are unchanged. No Fmax,
+  no full-system implementation and no board run.
+* **Four-feature extension.** Rohit Mandapati's work, documented in
+  `docs/GNN4_EXTENSION.md` with results in `results/gnn4/`: 597/597 xsim
+  cases pass. At N=1024 with zero additional memory delay, A4 44,497 → P4 4,145 cycles. Its
+  128 KiB banked memory differs from the AMD IP, so its numbers are not
+  compared with E0–E10.
+* **Waveforms.** Figure 3 of the final report includes an actual Vivado
+  XSim waveform. That screenshot is in the report, not in this repository.
+  The waveform renderings in `results/waveforms/` come from Verilator VCDs.
+  This replaces the earlier "Not yet done" item, which said there were no
+  xsim waveform screenshots.
+* **Archived.** The pre-submission audit, checklist and report draft
+  moved to `docs/archive/`.
+

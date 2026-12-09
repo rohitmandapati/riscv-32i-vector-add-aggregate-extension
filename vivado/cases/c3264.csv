@@ -1,0 +1,17 @@
+name,variant,hex,redsum_en,cache_entries,expect,load_words,behav_cycles,behav_ar_fetch,behav_ar_idx,behav_ar_tab,behav_cache_hits,seed,pattern,n,behav_instrs,behav_ar_other,behav_cache_misses
+c3264_C32_hub_16_s101,C32,B_redsum_hub_16_101.hex,1,32,87d4fee7,8194,93,9,16,14,2,101,hub,16,9,0,14
+c3264_C32_hub_256_s101,C32,B_redsum_hub_256_101.hex,1,32,3215a3e4,8194,709,9,256,82,174,101,hub,256,9,0,82
+c3264_C32_powerlaw_256_s101,C32,B_redsum_powerlaw_256_101.hex,1,32,5d25d754,8194,923,9,256,189,67,101,powerlaw,256,9,0,189
+c3264_C32_uniform_256_s101,C32,B_redsum_uniform_256_101.hex,1,32,69c6828e,8194,1055,9,256,255,1,101,uniform,256,9,0,255
+c3264_C32_nonrepeat_256_s101,C32,B_redsum_nonrepeat_256_101.hex,1,32,58f33281,8194,1057,9,256,256,0,101,nonrepeat,256,9,0,256
+c3264_C32_contiguous_256_s101,C32,B_redsum_contiguous_256_101.hex,1,32,be9ff917,8194,1057,9,256,256,0,101,contiguous,256,9,0,256
+c3264_C32_hub_1024_s101,C32,B_redsum_hub_1024_101.hex,1,32,8221e51e,8194,2635,9,1024,277,747,101,hub,1024,9,0,277
+c3264_C32_uniform_1024_s101,C32,B_redsum_uniform_1024_101.hex,1,32,8aa71c79,8194,4113,9,1024,1016,8,101,uniform,1024,9,0,1016
+c3264_C64_hub_16_s101,C64,B_redsum_hub_16_101.hex,1,64,87d4fee7,8194,93,9,16,14,2,101,hub,16,9,0,14
+c3264_C64_hub_256_s101,C64,B_redsum_hub_256_101.hex,1,64,3215a3e4,8194,679,9,256,67,189,101,hub,256,9,0,67
+c3264_C64_powerlaw_256_s101,C64,B_redsum_powerlaw_256_101.hex,1,64,5d25d754,8194,899,9,256,177,79,101,powerlaw,256,9,0,177
+c3264_C64_uniform_256_s101,C64,B_redsum_uniform_256_101.hex,1,64,69c6828e,8194,1055,9,256,255,1,101,uniform,256,9,0,255
+c3264_C64_nonrepeat_256_s101,C64,B_redsum_nonrepeat_256_101.hex,1,64,58f33281,8194,1057,9,256,256,0,101,nonrepeat,256,9,0,256
+c3264_C64_contiguous_256_s101,C64,B_redsum_contiguous_256_101.hex,1,64,be9ff917,8194,1057,9,256,256,0,101,contiguous,256,9,0,256
+c3264_C64_hub_1024_s101,C64,B_redsum_hub_1024_101.hex,1,64,8221e51e,8194,2491,9,1024,205,819,101,hub,1024,9,0,205
+c3264_C64_uniform_1024_s101,C64,B_redsum_uniform_1024_101.hex,1,64,8aa71c79,8194,4091,9,1024,1005,19,101,uniform,1024,9,0,1005

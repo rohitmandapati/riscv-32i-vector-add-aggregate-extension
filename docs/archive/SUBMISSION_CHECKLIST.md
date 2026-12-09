@@ -1,3 +1,5 @@
+> **Archived 2026-12-08.** Pre-submission working document, kept for provenance. It predates the C32/C64 and three-seed real-IP runs and the merge with the four-feature extension, so its "pending"/"not yet run" statements are out of date. Current results: `README.md`, `EXPERIMENT_LOG.md`, `results/vivado_summary.md`.
+
 # Submission checklist (status as of 2026-12-08)
 
 **Status: NOT submission-ready.** Required handout items below are still
@@ -37,7 +39,7 @@ Deadlines (America/New_York), no late submissions:
 | P5 | Cache, 16 entries (then 32/64) | **done** |
 | P6 | Synthesized/implemented LUTs, FFs, BRAMs, timing / Fmax | **partly done**. CPU-only OOC implementation for orig/B/C16/C32/C64: LUTs, FFs, LUTRAM, 0 BRAM, routed setup/hold slack, 10 ns constraint met. Assumed 2 ns I/O delays; no HD.CLK_SRC. **No Fmax claimed. No full-system result** |
 | P7 | Elements/s at the *achieved* clock | **not met as promised**. There is only a projection at the 100 MHz constraint that the CPU-only implementation met; the full system is unverified |
-| P8 | Measurements on the real AXI BRAM IP | **done for functional simulation**: 24/24 xsim cases (seed 101; orig/B/C16; not C32/C64). Not on a board |
+| P8 | Measurements on the real AXI BRAM IP | **done for functional simulation**: 24/24 xsim cases (seed 101; orig/B/C16). C32/C64 (16 cases) prepared, **not yet run**; optional N=1024 three-seed set (65 cases) prepared. Not on a board |
 | P9 | Supplied Lab 3/4 binaries as regressions | **not possible**: binaries and `binary_search.hex` are not in the repository. Replaced by an own ISA regression (documented deviation) |
 | P10 | Compute-only control for unintended effects | done, as cycle-identical ISA regression and A runs on all configurations |
 | P11 | Vector stretch goal | not started, out of scope by decision |
@@ -67,6 +69,8 @@ force-added despite `.gitignore`). They are summarised and cross-checked by
 |---|---|
 | Real-IP smoke (orig A, B, C16) | 3/3 pass |
 | Real-IP bench (21 cases, seed 101) | 21/21 pass; all cycles = behavioral − 1 |
+| Real-IP C32/C64 (16 cases, seed 101; `vivado/run_ip_cache_sizes.sh`) | **prepared, not yet run**; stub pre-check consistent |
+| Real-IP N=1024, 5 patterns, seeds 101–103 (65 more cases; optional) | **prepared, not yet run** |
 | CPU-only OOC implementation (orig, B, C16, C32, C64) | all routed; 10 ns met; check_timing clean |
 | Full system (CPU + AXI BRAM IP) | **no result**. A BRAM-capacity problem is anticipated, not observed |
 | FPGA board execution | **not done** |

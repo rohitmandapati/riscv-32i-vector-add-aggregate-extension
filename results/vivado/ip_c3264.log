@@ -1,0 +1,1201 @@
+#-----------------------------------------------------------
+# Vivado v2025.1 (64-bit)
+# SW Build 6140274 on Wed May 21 22:58:25 MDT 2025
+# IP Build 6138677 on Thu May 22 03:10:11 MDT 2025
+# SharedData Build 6139179 on Tue May 20 17:58:58 MDT 2025
+# Start of session at: Tue Dec  8 22:26:15 2026
+# Process ID         : 1630410
+# Current directory  : /home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264
+# Command line       : vivado -mode batch -nojournal -log results/vivado/ip_c3264.log -source vivado/run_ip_sim.tcl -tclargs c3264
+# Log file           : /home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/results/vivado/ip_c3264.log
+# Journal file       : 
+# Running On         : cs730-test4.bu.edu
+# Platform           : unknown
+# Operating System   : unknown
+# Processor Detail   : Intel(R) Core(TM) i5-4590 CPU @ 3.30GHz
+# CPU Frequency      : 3573.896 MHz
+# CPU Physical cores : 4
+# CPU Logical cores  : 4
+# Host memory        : 33287 MB
+# Swap memory        : 16844 MB
+# Total Virtual      : 50131 MB
+# Available Virtual  : 40325 MB
+#-----------------------------------------------------------
+source vivado/run_ip_sim.tcl
+# set set_name [expr {[llength $argv] > 0 ? [lindex $argv 0] : "smoke"}]
+# set root  [file normalize [file dirname [info script]]/..]
+# set part  xck26-sfvc784-2LV-c
+# set xci   $root/riscv-extension.srcs/sources_1/ip/axi_bram_ctrl_0/axi_bram_ctrl_0.xci
+# set cases $root/vivado/cases/$set_name.csv
+# set outd  $root/results/vivado
+# set bdir  $root/build_vivado/$set_name
+# if {[file exists $outd/ip_$set_name.csv] && !([info exists ::env(REDSUM_IP_OVERWRITE)] && $::env(REDSUM_IP_OVERWRITE) eq "1")} {
+#     puts "ERROR: $outd/ip_$set_name.csv already exists; refusing to overwrite it (set REDSUM_IP_OVERWRITE=1 to allow)"
+#     exit 2
+# }
+# file mkdir $outd $bdir $bdir/wdb
+# proc make_proj {name rtl defines} {
+#     global root part xci bdir
+#     create_project -force $name $bdir/$name -part $part
+#     add_files -norecurse $rtl
+#     import_ip $xci
+#     upgrade_ip -quiet [get_ips axi_bram_ctrl_0]
+#     generate_target simulation [get_ips axi_bram_ctrl_0]
+#     add_files -fileset sim_1 -norecurse $root/vivado/tb_ip_top.sv
+#     set_property top tb_ip_top [get_filesets sim_1]
+#     if {$defines ne ""} {
+#         set_property verilog_define $defines [get_filesets sim_1]
+#         set_property verilog_define $defines [get_filesets sources_1]
+#     }
+#     set_property -name xsim.simulate.runtime -value 1ns -objects [get_filesets sim_1]
+# }
+# set new $root/riscv-extension.srcs/sources_1/new
+# set old $root/baseline/rohit_13661534
+# set fh [open $cases r]
+# set header [split [gets $fh] ,]
+# set rows {}
+# while {[gets $fh line] >= 0} { if {$line ne ""} { lappend rows [split $line ,] } }
+# close $fh
+# proc col {row name} { global header; return [lindex $row [lsearch $header $name]] }
+# set out [open $outd/ip_$set_name.csv w]
+# set raw [open $outd/ip_${set_name}_raw.txt w]
+# puts $out "name,variant,pass,cycles,behav_cycles,cycles_minus_behav,instrs,ar_fetch,behav_ar_fetch,ar_idx,ar_tab,behav_ar_tab,cache_hits,behav_cache_hits,error,x10,expect,vivado,watchdog,fail_reason,ar_other,cache_misses,mem_result,timeout,behav_instrs,behav_ar_idx,behav_ar_other,behav_cache_misses,cache_entries,seed"
+# set fails 0
+# set cur ""
+# foreach row $rows {
+#     set var [col $row variant]
+#     set proj [expr {$var eq "orig" ? "ip_orig" : "ip_ext"}]
+#     if {$proj ne $cur} {
+#         catch {close_project}
+#         if {$proj eq "ip_orig"} {
+#             make_proj ip_orig [list $old/alu.sv $old/register_file.sv $old/control_unit.sv] ORIGINAL_CPU
+#         } else {
+#             make_proj ip_ext [list $new/alu.sv $new/register_file.sv $new/redsum_cache.sv $new/control_unit.sv] ""
+#         }
+#         set cur $proj
+#     }
+#     set name [col $row name]
+#     set resf $bdir/$name.result
+#     file delete -force $resf
+#     set_property generic "REDSUM_EN=[col $row redsum_en] CACHE_ENTRIES=[col $row cache_entries]" [get_filesets sim_1]
+#     set_property -name xsim.simulate.xsim.more_options -objects [get_filesets sim_1] -value \
+#         "-testplusarg MEM=$root/vivado/cases/[col $row hex] -testplusarg EXPECT=[col $row expect] -testplusarg LOAD_WORDS=[col $row load_words] -testplusarg RESULT_FILE=$resf"
+#     # the previous case's database was already copied; remove it (only inside
+#     # this set's throw-away project) so a failed launch cannot leave it behind
+#     foreach w [glob -nocomplain $bdir/$cur/$cur.sim/sim_1/behav/xsim/*.wdb] { catch {file delete -force $w} }
+#     set simerr ""
+#     if {[catch {launch_simulation -simset sim_1 -mode behavioral; run all} err]} {
+#         set simerr "simulation error: $err"
+#         puts "ERROR in $name: $err"
+#     }
+#     if {[catch {close_sim -force} err] && $simerr eq ""} {
+#         set simerr "close_sim error: $err"
+#         puts "ERROR in $name: $err"
+#     }
+#     # keep this case's xsim waveform database (the next launch would replace it)
+#     foreach w [glob -nocomplain $bdir/$cur/$cur.sim/sim_1/behav/xsim/*.wdb] {
+#         catch {file copy -force $w $bdir/wdb/$name.wdb}
+#     }
+#     set r ""
+#     if {[file exists $resf]} { set f [open $resf r]; set r [string trim [read $f]]; close $f }
+#     puts $raw "$name [expr {$r eq "" ? "NO_RESULT" : $r}]"
+#     flush $raw
+#     array unset kv
+#     foreach tok [lrange [split $r " "] 1 end] { lassign [split $tok =] k v; set kv($k) $v }
+#     # a caught simulation error always fails the case, even if a RESULT file exists
+#     set reason ""
+#     if {$simerr ne ""} {
+#         set reason $simerr
+#     } elseif {$r eq ""} {
+#         set reason "no RESULT file"
+#     } elseif {![info exists kv(pass)] || $kv(pass) ne "1"} {
+#         set reason [expr {[info exists kv(watchdog)] && $kv(watchdog) ne "none" ? "watchdog expired in $kv(watchdog)" : "testbench check failed"}]
+#     }
+#     if {$reason ne ""} {
+#         incr fails
+#         puts "FAIL $name: $reason [expr {$r eq "" ? "" : "| $r"}]"
+#         set kv(pass) 0
+#     } else {
+#         puts "PASS $name cycles=$kv(cycles) (behavioral [col $row behav_cycles])"
+#     }
+#     foreach k {cycles instrs ar_fetch ar_idx ar_tab ar_other cache_hits cache_misses error x10 mem_result timeout watchdog} { if {![info exists kv($k)]} { set kv($k) "" } }
+#     set diff [expr {$kv(cycles) eq "" ? "" : $kv(cycles) - [col $row behav_cycles]}]
+#     puts $out "$name,$var,$kv(pass),$kv(cycles),[col $row behav_cycles],$diff,$kv(instrs),$kv(ar_fetch),[col $row behav_ar_fetch],$kv(ar_idx),$kv(ar_tab),[col $row behav_ar_tab],$kv(cache_hits),[col $row behav_cache_hits],$kv(error),$kv(x10),[col $row expect],[version -short],$kv(watchdog),[string map {, ; \n " "} $reason],$kv(ar_other),$kv(cache_misses),$kv(mem_result),$kv(timeout),[col $row behav_instrs],[col $row behav_ar_idx],[col $row behav_ar_other],[col $row behav_cache_misses],[col $row cache_entries],[col $row seed]"
+#     flush $out
+# }
+INFO: [IP_Flow 19-234] Refreshing IP repositories
+INFO: [IP_Flow 19-1704] No user IP repositories specified
+INFO: [IP_Flow 19-2313] Loaded Vivado IP repository '/scratch/Xilinx/2025.1/Vivado/data/ip'.
+INFO: [xilinx.com:ip:axi_bram_ctrl:4.1-2] axi_bram_ctrl_0: In IP Integrator, please note that memory depth value gets calculated based on the Data Width of the IP and Address range selected in the Address Editor.Incase a validation error occured on the range of this parameter, please check if the selected Data width and the Address Range are valid. For valid Data width and memory depth values, please refer to the AXI BRAM Controller Product Guide.
+INFO: [xilinx.com:ip:axi_bram_ctrl:4.1-1] axi_bram_ctrl_0: In IP Integrator, The Maximum address range supported is 2G. Selecting the address range more than 2G in the address editor may resets the value of Memory depth to default value (1024). please refer to the AXI BRAM Controller Product Guide.
+INFO: [xilinx.com:ip:axi_bram_ctrl:4.1-2] axi_bram_ctrl_0: In IP Integrator, please note that memory depth value gets calculated based on the Data Width of the IP and Address range selected in the Address Editor.Incase a validation error occured on the range of this parameter, please check if the selected Data width and the Address Range are valid. For valid Data width and memory depth values, please refer to the AXI BRAM Controller Product Guide.
+INFO: [xilinx.com:ip:axi_bram_ctrl:4.1-1] axi_bram_ctrl_0: In IP Integrator, The Maximum address range supported is 2G. Selecting the address range more than 2G in the address editor may resets the value of Memory depth to default value (1024). please refer to the AXI BRAM Controller Product Guide.
+INFO: [xilinx.com:ip:axi_bram_ctrl:4.1-2] axi_bram_ctrl_0: In IP Integrator, please note that memory depth value gets calculated based on the Data Width of the IP and Address range selected in the Address Editor.Incase a validation error occured on the range of this parameter, please check if the selected Data width and the Address Range are valid. For valid Data width and memory depth values, please refer to the AXI BRAM Controller Product Guide.
+INFO: [xilinx.com:ip:axi_bram_ctrl:4.1-1] axi_bram_ctrl_0: In IP Integrator, The Maximum address range supported is 2G. Selecting the address range more than 2G in the address editor may resets the value of Memory depth to default value (1024). please refer to the AXI BRAM Controller Product Guide.
+INFO: [xilinx.com:ip:axi_bram_ctrl:4.1-2] axi_bram_ctrl_0: In IP Integrator, please note that memory depth value gets calculated based on the Data Width of the IP and Address range selected in the Address Editor.Incase a validation error occured on the range of this parameter, please check if the selected Data width and the Address Range are valid. For valid Data width and memory depth values, please refer to the AXI BRAM Controller Product Guide.
+INFO: [xilinx.com:ip:axi_bram_ctrl:4.1-1] axi_bram_ctrl_0: In IP Integrator, The Maximum address range supported is 2G. Selecting the address range more than 2G in the address editor may resets the value of Memory depth to default value (1024). please refer to the AXI BRAM Controller Product Guide.
+INFO: [IP_Flow 19-1686] Generating 'Simulation' target for IP 'axi_bram_ctrl_0'...
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/riscv-extension.srcs/sources_1/new/alu.sv" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module alu
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/riscv-extension.srcs/sources_1/new/control_unit.sv" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module control_unit
+WARNING: [VRFC 10-3380] identifier 'mem_addr' is used before its declaration [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/riscv-extension.srcs/sources_1/new/control_unit.sv:94]
+WARNING: [VRFC 10-3380] identifier 'mem_addr' is used before its declaration [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/riscv-extension.srcs/sources_1/new/control_unit.sv:102]
+WARNING: [VRFC 10-3380] identifier 'reg_read_2' is used before its declaration [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/riscv-extension.srcs/sources_1/new/control_unit.sv:103]
+WARNING: [VRFC 10-3380] identifier 'load_data' is used before its declaration [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/riscv-extension.srcs/sources_1/new/control_unit.sv:160]
+WARNING: [VRFC 10-3380] identifier 'cache_hit' is used before its declaration [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/riscv-extension.srcs/sources_1/new/control_unit.sv:432]
+WARNING: [VRFC 10-3380] identifier 'cache_data' is used before its declaration [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/riscv-extension.srcs/sources_1/new/control_unit.sv:433]
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/riscv-extension.srcs/sources_1/new/redsum_cache.sv" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module redsum_cache
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/riscv-extension.srcs/sources_1/new/register_file.sv" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module register_file
+INFO: [VRFC 10-2263] Analyzing SystemVerilog file "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module tb_ip_top
+INFO: [VRFC 10-2263] Analyzing Verilog file "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v" into library xil_defaultlib
+INFO: [VRFC 10-311] analyzing module glbl
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+INFO: [VRFC 10-163] Analyzing VHDL file "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.gen/sources_1/ip/axi_bram_ctrl_0/sim/axi_bram_ctrl_0.vhd" into library xil_defaultlib
+INFO: [VRFC 10-3107] analyzing entity 'axi_bram_ctrl_0'
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '4' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling package std.standard
+Compiling package std.textio
+Compiling package ieee.std_logic_1164
+Compiling package ieee.numeric_std
+Compiling package ieee.std_logic_arith
+Compiling package xpm.vcomponents
+Compiling package axi_bram_ctrl_v4_1_13.axi_bram_ctrl_funcs
+Compiling module xil_defaultlib.register_file
+Compiling module xil_defaultlib.alu(OP_WIDTH=32)
+Compiling module xil_defaultlib.redsum_cache(ENTRIES=32)
+Compiling module xil_defaultlib.control_unit(CACHE_ENTRIES=32)
+Compiling architecture implementation of entity axi_bram_ctrl_v4_1_13.axi_lite [\axi_lite(c_s_axi_addr_width=20,...]
+Compiling architecture implementation of entity axi_bram_ctrl_v4_1_13.axi_bram_ctrl_top [\axi_bram_ctrl_top(c_bram_addr_w...]
+Compiling module xpm.xpm_memory_base(MEMORY_SIZE=8388...
+Compiling module xpm.xpm_memory_tdpram(MEMORY_SIZE=83...
+Compiling architecture implementation of entity axi_bram_ctrl_v4_1_13.axi_bram_ctrl [\axi_bram_ctrl(c_bram_inst_mode=...]
+Compiling architecture axi_bram_ctrl_0_arch of entity xil_defaultlib.axi_bram_ctrl_0 [axi_bram_ctrl_0_default]
+Compiling module xil_defaultlib.tb_ip_top(CACHE_ENTRIES=32)
+Compiling module xil_defaultlib.glbl
+Built simulation snapshot tb_ip_top_behav
+execute_script: Time (s): cpu = 00:00:06 ; elapsed = 00:00:07 . Memory (MB): peak = 1820.629 ; gain = 0.000 ; free physical = 10014 ; free virtual = 37869
+INFO: [USF-XSim-69] 'elaborate' step finished in '7' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_hub_16_101.hex -testplusarg EXPECT=87d4fee7 -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C32_hub_16_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=32) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=32)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:16 ; elapsed = 00:00:19 . Memory (MB): peak = 1859.809 ; gain = 39.215 ; free physical = 10012 ; free virtual = 37867
+RESULT pass=1 cycles=92 instrs=9 ar_fetch=9 ar_idx=16 ar_tab=14 ar_other=0 cache_hits=2 cache_misses=14 error=0 x10=87d4fee7 mem_result=87d4fee7 timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 328840 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1890 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C32_hub_16_s101 cycles=92 (behavioral 93)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '4' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '3' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_hub_256_101.hex -testplusarg EXPECT=3215a3e4 -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C32_hub_256_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=32) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=32)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 9937 ; free virtual = 37792
+RESULT pass=1 cycles=708 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=82 ar_other=0 cache_hits=174 cache_misses=82 error=0 x10=3215a3e4 mem_result=3215a3e4 timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 335 us : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1890 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C32_hub_256_s101 cycles=708 (behavioral 709)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '4' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '3' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_powerlaw_256_101.hex -testplusarg EXPECT=5d25d754 -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C32_powerlaw_256_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=32) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=32)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 9923 ; free virtual = 37778
+RESULT pass=1 cycles=922 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=189 ar_other=0 cache_hits=67 cache_misses=189 error=0 x10=5d25d754 mem_result=5d25d754 timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 337140 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1900 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C32_powerlaw_256_s101 cycles=922 (behavioral 923)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '4' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '2' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_uniform_256_101.hex -testplusarg EXPECT=69c6828e -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C32_uniform_256_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=32) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=32)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 9977 ; free virtual = 37832
+RESULT pass=1 cycles=1054 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=255 ar_other=0 cache_hits=1 cache_misses=255 error=0 x10=69c6828e mem_result=69c6828e timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 338460 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1890 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C32_uniform_256_s101 cycles=1054 (behavioral 1055)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '3' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '3' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_nonrepeat_256_101.hex -testplusarg EXPECT=58f33281 -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C32_nonrepeat_256_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=32) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=32)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 9936 ; free virtual = 37791
+RESULT pass=1 cycles=1056 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=256 ar_other=0 cache_hits=0 cache_misses=256 error=0 x10=58f33281 mem_result=58f33281 timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 338480 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1960 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C32_nonrepeat_256_s101 cycles=1056 (behavioral 1057)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '3' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '3' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_contiguous_256_101.hex -testplusarg EXPECT=be9ff917 -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C32_contiguous_256_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=32) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=32)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 10032 ; free virtual = 37888
+RESULT pass=1 cycles=1056 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=256 ar_other=0 cache_hits=0 cache_misses=256 error=0 x10=be9ff917 mem_result=be9ff917 timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 338480 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1920 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C32_contiguous_256_s101 cycles=1056 (behavioral 1057)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '4' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '3' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_hub_1024_101.hex -testplusarg EXPECT=8221e51e -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C32_hub_1024_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=32) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=32)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 10035 ; free virtual = 37890
+RESULT pass=1 cycles=2634 instrs=9 ar_fetch=9 ar_idx=1024 ar_tab=277 ar_other=0 cache_hits=747 cache_misses=277 error=0 x10=8221e51e mem_result=8221e51e timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 354260 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1920 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C32_hub_1024_s101 cycles=2634 (behavioral 2635)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '4' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=32 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '3' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_uniform_1024_101.hex -testplusarg EXPECT=8aa71c79 -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C32_uniform_1024_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=32) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=32)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=32).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 9894 ; free virtual = 37750
+RESULT pass=1 cycles=4112 instrs=9 ar_fetch=9 ar_idx=1024 ar_tab=1016 ar_other=0 cache_hits=8 cache_misses=1016 error=0 x10=8aa71c79 mem_result=8aa71c79 timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 369040 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1950 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C32_uniform_1024_s101 cycles=4112 (behavioral 4113)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '4' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+Starting simulation data flow analysis
+Completed simulation data flow analysis
+Time Resolution for simulation is 1ps
+Compiling package std.standard
+Compiling package std.textio
+Compiling package ieee.std_logic_1164
+Compiling package ieee.numeric_std
+Compiling package ieee.std_logic_arith
+Compiling package xpm.vcomponents
+Compiling package axi_bram_ctrl_v4_1_13.axi_bram_ctrl_funcs
+Compiling module xil_defaultlib.register_file
+Compiling module xil_defaultlib.alu(OP_WIDTH=32)
+Compiling module xil_defaultlib.redsum_cache(ENTRIES=64)
+Compiling module xil_defaultlib.control_unit(CACHE_ENTRIES=64)
+Compiling architecture implementation of entity axi_bram_ctrl_v4_1_13.axi_lite [\axi_lite(c_s_axi_addr_width=20,...]
+Compiling architecture implementation of entity axi_bram_ctrl_v4_1_13.axi_bram_ctrl_top [\axi_bram_ctrl_top(c_bram_addr_w...]
+Compiling module xpm.xpm_memory_base(MEMORY_SIZE=8388...
+Compiling module xpm.xpm_memory_tdpram(MEMORY_SIZE=83...
+Compiling architecture implementation of entity axi_bram_ctrl_v4_1_13.axi_bram_ctrl [\axi_bram_ctrl(c_bram_inst_mode=...]
+Compiling architecture axi_bram_ctrl_0_arch of entity xil_defaultlib.axi_bram_ctrl_0 [axi_bram_ctrl_0_default]
+Compiling module xil_defaultlib.tb_ip_top(CACHE_ENTRIES=64)
+Compiling module xil_defaultlib.glbl
+Built simulation snapshot tb_ip_top_behav
+execute_script: Time (s): cpu = 00:00:06 ; elapsed = 00:00:07 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 10088 ; free virtual = 37943
+INFO: [USF-XSim-69] 'elaborate' step finished in '6' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_hub_16_101.hex -testplusarg EXPECT=87d4fee7 -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C64_hub_16_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=64) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=64)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:13 ; elapsed = 00:00:16 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 10061 ; free virtual = 37917
+RESULT pass=1 cycles=92 instrs=9 ar_fetch=9 ar_idx=16 ar_tab=14 ar_other=0 cache_hits=2 cache_misses=14 error=0 x10=87d4fee7 mem_result=87d4fee7 timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 328840 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1900 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C64_hub_16_s101 cycles=92 (behavioral 93)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '3' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '3' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_hub_256_101.hex -testplusarg EXPECT=3215a3e4 -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C64_hub_256_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=64) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=64)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 9943 ; free virtual = 37798
+RESULT pass=1 cycles=678 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=67 ar_other=0 cache_hits=189 cache_misses=67 error=0 x10=3215a3e4 mem_result=3215a3e4 timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 334700 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1890 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C64_hub_256_s101 cycles=678 (behavioral 679)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '4' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '3' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_powerlaw_256_101.hex -testplusarg EXPECT=5d25d754 -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C64_powerlaw_256_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=64) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=64)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 9884 ; free virtual = 37740
+RESULT pass=1 cycles=898 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=177 ar_other=0 cache_hits=79 cache_misses=177 error=0 x10=5d25d754 mem_result=5d25d754 timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 336900 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1940 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C64_powerlaw_256_s101 cycles=898 (behavioral 899)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '4' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '3' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_uniform_256_101.hex -testplusarg EXPECT=69c6828e -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C64_uniform_256_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=64) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=64)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 9999 ; free virtual = 37856
+RESULT pass=1 cycles=1054 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=255 ar_other=0 cache_hits=1 cache_misses=255 error=0 x10=69c6828e mem_result=69c6828e timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 338460 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1970 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C64_uniform_256_s101 cycles=1054 (behavioral 1055)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '4' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '3' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_nonrepeat_256_101.hex -testplusarg EXPECT=58f33281 -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C64_nonrepeat_256_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=64) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=64)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 9924 ; free virtual = 37775
+RESULT pass=1 cycles=1056 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=256 ar_other=0 cache_hits=0 cache_misses=256 error=0 x10=58f33281 mem_result=58f33281 timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 338480 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1910 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C64_nonrepeat_256_s101 cycles=1056 (behavioral 1057)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '4' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '3' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_contiguous_256_101.hex -testplusarg EXPECT=be9ff917 -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C64_contiguous_256_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=64) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=64)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 9830 ; free virtual = 37681
+RESULT pass=1 cycles=1056 instrs=9 ar_fetch=9 ar_idx=256 ar_tab=256 ar_other=0 cache_hits=0 cache_misses=256 error=0 x10=be9ff917 mem_result=be9ff917 timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 338480 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1880 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C64_contiguous_256_s101 cycles=1056 (behavioral 1057)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '4' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '2' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_hub_1024_101.hex -testplusarg EXPECT=8221e51e -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C64_hub_1024_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=64) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=64)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 9820 ; free virtual = 37671
+RESULT pass=1 cycles=2490 instrs=9 ar_fetch=9 ar_idx=1024 ar_tab=205 ar_other=0 cache_hits=819 cache_misses=205 error=0 x10=8221e51e mem_result=8221e51e timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 352820 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1920 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C64_hub_1024_s101 cycles=2490 (behavioral 2491)
+Command: launch_simulation  -simset sim_1 -mode behavioral
+INFO: [Vivado 12-12493] Simulation top is 'tb_ip_top'
+INFO: [Vivado 12-5698] Checking validity of IPs in the design for the 'XSim' simulator...
+INFO: [Vivado 12-5682] Launching behavioral simulation in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [Vivado 12-13660] Precompiled IP simulation library mode is enabled (default). The design IP libraries will be referenced from the compiled library path. Please note that if the precompiled version of the library is not found from the path or the IP is in locked state, then the library source files for these IPs will be compiled locally as part of the compile order.
+INFO: [Vivado 12-4795] Using compiled simulation libraries for IPs
+INFO: [SIM-utils-51] Simulation object is 'sim_1'
+INFO: [SIM-utils-72] Using boost library from '/scratch/Xilinx/2025.1/Vivado/tps/boost_1_72_0'
+INFO: [USF-XSim-7] Finding pre-compiled libraries...
+INFO: [USF-XSim-11] File '/scratch/Xilinx/2025.1/data/xsim/xsim.ini' copied to run dir:'/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [SIM-utils-54] Inspecting design source files for 'tb_ip_top' in fileset 'sim_1'...
+INFO: [USF-XSim-97] Finding global include files...
+INFO: [USF-XSim-98] Fetching design files from 'sim_1'...
+INFO: [USF-XSim-2] XSim::Compile design
+INFO: [USF-XSim-61] Executing 'COMPILE and ANALYZE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xvlog --incr --relax -L uvm -prj tb_ip_top_vlog.prj
+xvhdl --incr --relax -prj tb_ip_top_vhdl.prj
+Waiting for jobs to finish...
+No pending jobs, compilation finished.
+INFO: [USF-XSim-69] 'compile' step finished in '3' seconds
+INFO: [USF-XSim-3] XSim::Elaborate design
+INFO: [USF-XSim-61] Executing 'ELABORATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log
+Vivado Simulator v2025.1.0
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved.
+Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+Running: /scratch/Xilinx/2025.1/Vivado/bin/unwrapped/lnx64.o/xelab --incr --debug typical --relax --mt 8 -generic_top REDSUM_EN=1 -generic_top CACHE_ENTRIES=64 -L xil_defaultlib -L axi_bram_ctrl_v4_1_13 -L uvm -L unisims_ver -L unimacro_ver -L secureip -L xpm --snapshot tb_ip_top_behav xil_defaultlib.tb_ip_top xil_defaultlib.glbl -log elaborate.log 
+Using 8 slave threads.
+Starting static elaboration
+Pass Through NonSizing Optimizer
+WARNING: [VRFC 10-3532] module 'glbl' does not have a parameter named 'REDSUM_EN' to override [/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim/glbl.v:6]
+Completed static elaboration
+INFO: [XSIM 43-4323] No Change in HDL. Linking previously generated obj files to create kernel
+INFO: [USF-XSim-69] 'elaborate' step finished in '3' seconds
+INFO: [USF-XSim-4] XSim::Simulate design
+INFO: [USF-XSim-61] Executing 'SIMULATE' step in '/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/ip_ext/ip_ext.sim/sim_1/behav/xsim'
+INFO: [USF-XSim-98] *** Running xsim
+   with args "tb_ip_top_behav -key {Behavioral:sim_1:Functional:tb_ip_top} -tclbatch {tb_ip_top.tcl} -log {simulate.log} -testplusarg MEM=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/cases/B_redsum_uniform_1024_101.hex -testplusarg EXPECT=8aa71c79 -testplusarg LOAD_WORDS=8194 -testplusarg RESULT_FILE=/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/build_vivado/c3264/c3264_C64_uniform_1024_s101.result"
+INFO: [USF-XSim-8] Loading simulator feature
+Time resolution is 1 ps
+source tb_ip_top.tcl
+## set curr_wave [current_wave_config]
+## if { [string length $curr_wave] == 0 } {
+##   if { [llength [get_objects]] > 0} {
+##     add_wave /
+##     set_property needs_save false [current_wave_config]
+##   } else {
+##      send_msg_id Add_Wave-1 WARNING "No top level signals found. Simulator will start without a wave window. If you want to open a wave window go to 'File->New Waveform Configuration' or type 'create_wave_config' in the TCL console."
+##   }
+## }
+WARNING: [Wavedata 42-489] Can't add object "/\tb_ip_top(CACHE_ENTRIES=64) /img" to the wave window because it has 8388608 bits, which exceeds the display limit of 65536 bits.  To change the display limit, use the command "set_property display_limit <new limit> [current_wave_config]".
+## run 1ns
+Info: [XPM_MEMORY 20-2] MEMORY_INIT_FILE (none), MEMORY_INIT_PARAM together specify no memory initialization. Initial memory contents will be all 0's. tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  0
+Time: 1 ps  Iteration: 0  Process: /tb_ip_top(CACHE_ENTRIES=64)/bram/U0/gint_inst/xpm_tdpram_mem_gen/xpm_memory_inst/xpm_memory_base_inst/Initial310_8  Scope: tb_ip_top(CACHE_ENTRIES=64).bram.U0.gint_inst.xpm_tdpram_mem_gen.xpm_memory_inst.xpm_memory_base_inst.config_drc  File: /scratch/Xilinx/2025.1/Vivado/data/ip/xpm/xpm_memory/hdl/xpm_memory.sv Line: 524
+INFO: [USF-XSim-96] XSim completed. Design snapshot 'tb_ip_top_behav' loaded.
+INFO: [USF-XSim-97] XSim simulation ran for 1ns
+launch_simulation: Time (s): cpu = 00:00:10 ; elapsed = 00:00:12 . Memory (MB): peak = 1859.809 ; gain = 0.000 ; free physical = 9950 ; free virtual = 37801
+RESULT pass=1 cycles=4090 instrs=9 ar_fetch=9 ar_idx=1024 ar_tab=1005 ar_other=0 cache_hits=19 cache_misses=1005 error=0 x10=8aa71c79 mem_result=8aa71c79 timeout=0 watchdog=none memory=xilinx_axi_bram_ctrl_ip
+$finish called at time : 368820 ns : File "/home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/vivado/tb_ip_top.sv" Line 207
+INFO: xsimkernel Simulation Memory Usage: 495304 KB (Peak: 535480 KB), Simulation CPU Usage: 1960 ms
+INFO: [Simtcl 6-16] Simulation closed
+PASS c3264_C64_uniform_1024_s101 cycles=4090 (behavioral 4091)
+# close $out
+# close $raw
+# puts "real-IP $set_name: [expr {[llength $rows] - $fails}]/[llength $rows] passed -> $outd/ip_$set_name.csv"
+real-IP c3264: 16/16 passed -> /home/r/rinatr/redsum_vivado_check/cs391r1_redsum_c3264/results/vivado/ip_c3264.csv
+# exit [expr {$fails > 0 ? 1 : 0}]
+INFO: [Common 17-206] Exiting Vivado at Tue Dec  8 22:29:58 2026...

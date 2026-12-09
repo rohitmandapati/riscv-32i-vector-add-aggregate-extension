@@ -1,3 +1,5 @@
+> **Archived 2026-12-08.** Pre-submission working document, kept for provenance. It predates the C32/C64 and three-seed real-IP runs and the merge with the four-feature extension, so its "pending"/"not yet run" statements are out of date. Current results: `README.md`, `EXPERIMENT_LOG.md`, `results/vivado_summary.md`.
+
 # DRAFT: Accelerating GNN Neighbourhood Aggregation with a RISC-V Indexed-Reduction Instruction and a Small Table-Value Cache
 
 CS391R1 Final Project Report: **DRAFT, not submission-ready** (see
@@ -14,7 +16,8 @@ Rinat Rizvanov (rinatr) · Mohammad Habibeh (mhabibeh) · Rohit Mandapati (rohit
 >    are means over held-out seeds 101–103.
 > 2. **AMD-IP functional simulation.** Vivado 2025.1 xsim with the real
 >    `axi_bram_ctrl_0` IP (v4.1). This covers 24 cases at seed 101 only,
->    on orig/B/C16 only; C32/C64 were not simulated with the IP.
+>    on orig/B/C16 only. [PENDING: the same cases for C32/C64 are prepared
+>    but not yet run with the IP.]
 > 3. **CPU-only implementation.** Vivado 2025.1 out-of-context synthesis,
 >    placement and routing of `control_unit` alone (xck26) at a 10 ns
 >    constraint, with assumed 2 ns I/O delays.
@@ -356,7 +359,9 @@ the last two columns are computed within the real-IP runs only.
   these cases.
 * **Limits.** This is a single seed, so the C16 hit counts are those of
   seed 101 (hub N=1024: 618/1024 = 60.4%), not the 57.1% three-seed mean.
-  C32/C64 were not simulated with the IP.
+  [PENDING: C32/C64 real-IP runs (same 8 cases, seed 101) are prepared but
+  not yet run. When they are, take the rows and Figure
+  `results/figures/ip_cycles_seed101.png` from `results/vivado_summary.md`.]
 
 ### 4.3 Waveforms
 Renderings of Verilator VCD output (`results/waveforms/*.png`; the raw
