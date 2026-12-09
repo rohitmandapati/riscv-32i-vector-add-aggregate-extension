@@ -16,7 +16,10 @@
 // ----------------------------------------------------------------------------
 module control_unit #(
     parameter bit REDSUM_EN     = 1'b1,
-    parameter int CACHE_ENTRIES = 0
+    parameter int CACHE_ENTRIES = 0,
+    parameter bit VECTOR_EN = 0,
+    parameter integer VECTOR_LANES = 4,
+    parameter bit PARALLEL_ACCUM = 1
 )(
     input wire clk,
     input wire rst,
@@ -57,29 +60,47 @@ module control_unit #(
     output wire [31:0] reg4,
     output wire [31:0] reg5,
     output wire [31:0] reg6,
-    output wire [31:0] reg7
+    output wire [31:0] reg7,
+    output wire [19:0] vec_araddr,
+    output wire vec_arvalid,
+    input wire vec_arready,
+    input wire [127:0] vec_rdata,
+    input wire [1:0] vec_rresp,
+    input wire vec_rvalid,
+    output wire vec_rready
     );
     
     reg [31:0] current_instruction; // register will contain the instruction
     reg [31:0] pc;
     
     // we have to maintain a state for the instruction now
-    localparam READY      = 4'd0;
-    localparam FETCHING   = 4'd1;
-    localparam EXECUTE    = 4'd2;
-    localparam HALT       = 4'd3;
-    localparam LOAD_ADDR  = 4'd4;
-    localparam LOAD_WAIT  = 4'd5;
-    localparam STORE_REQ  = 4'd6;
-    localparam STORE_RESP = 4'd7;
+    localparam READY      = 5'd0;
+    localparam FETCHING   = 5'd1;
+    localparam EXECUTE    = 5'd2;
+    localparam HALT       = 5'd3;
+    localparam LOAD_ADDR  = 5'd4;
+    localparam LOAD_WAIT  = 5'd5;
+    localparam STORE_REQ  = 5'd6;
+    localparam STORE_RESP = 5'd7;
     // redsum sequencer states (only reachable when REDSUM_EN=1)
-    localparam RS_IDX_ADDR = 4'd8;   // AR for index word  MEM32[ptr]
-    localparam RS_IDX_WAIT = 4'd9;   // R  for index word (+cache lookup)
-    localparam RS_TAB_ADDR = 4'd10;  // AR for table word  MEM32[TABBASE+4*idx]
-    localparam RS_TAB_WAIT = 4'd11;  // R  for table word, accumulate, fill
-    localparam RS_DONE     = 4'd12;  // write rd, pc += 4
+    localparam RS_IDX_ADDR = 5'd8;   // AR for index word  MEM32[ptr]
+    localparam RS_IDX_WAIT = 5'd9;   // R  for index word (+cache lookup)
+    localparam RS_TAB_ADDR = 5'd10;  // AR for table word  MEM32[TABBASE+4*idx]
+    localparam RS_TAB_WAIT = 5'd11;  // R  for table word, accumulate, fill
+    localparam RS_DONE     = 5'd12;  // write rd, pc += 4
     
-    reg [3:0] state;
+    localparam V_IDX_ADDR=5'd13, V_IDX_WAIT=5'd14, V_TAB_ADDR=5'd15, V_TAB_WAIT=5'd16;
+    localparam V_WIDE_ADDR=5'd17, V_WIDE_WAIT=5'd18, V_ACCUM=5'd19;
+    localparam V_STORE_REQ=5'd20, V_STORE_RESP=5'd21, V_DONE=5'd22;
+    reg [4:0] state;
+    reg [31:0] out_base, v_out, v_ptr, v_count, v_table_addr;
+    reg [31:0] v_acc [0:3];
+    reg [1:0] v_lane;
+    reg [127:0] v_buffer;
+    wire v_store=(state==V_STORE_REQ)||(state==V_STORE_RESP);
+    assign vec_araddr=v_table_addr[19:0];
+    assign vec_arvalid=VECTOR_EN && state==V_WIDE_ADDR && !rst;
+    assign vec_rready=VECTOR_EN && state==V_WIDE_WAIT && !rst;
     reg aw_done;
     reg w_done;
     
@@ -91,19 +112,23 @@ module control_unit #(
     reg [31:0] rs_tab_addr;  // byte address of the pending table word
     reg [31:0] rs_idx;       // index of the pending table word (cache fill key)
 
-    assign araddr = (state == LOAD_ADDR)   ? {mem_addr[19:2], 2'b00} :
+    assign araddr = (state == V_IDX_ADDR) ? v_ptr[19:0] :
+                    (state == V_TAB_ADDR) ? v_table_addr[19:0]+{16'b0,v_lane,2'b00} :
+                    (state == LOAD_ADDR)   ? {mem_addr[19:2], 2'b00} :
                     (state == RS_IDX_ADDR) ? {rs_ptr[19:2], 2'b00} :
                     (state == RS_TAB_ADDR) ? {rs_tab_addr[19:2], 2'b00} :
                                              pc[19:0];
     assign arvalid = ((state == READY) || (state == LOAD_ADDR) ||
-                      (state == RS_IDX_ADDR) || (state == RS_TAB_ADDR)) && !rst;
+                      (state == RS_IDX_ADDR) || (state == RS_TAB_ADDR) ||
+                      (state == V_IDX_ADDR) || (state == V_TAB_ADDR)) && !rst;
     assign rready = (state == FETCHING) || (state == LOAD_WAIT) ||
-                    (state == RS_IDX_WAIT) || (state == RS_TAB_WAIT);
-    assign awaddr = {mem_addr[19:2], 2'b00};
-    assign wdata = reg_read_2 << (mem_addr[1:0] * 8);
-    assign awvalid = (state == STORE_REQ) && !aw_done;
-    assign wvalid = (state == STORE_REQ) && !w_done;
-    assign bready = (state == STORE_RESP);
+                    (state == RS_IDX_WAIT) || (state == RS_TAB_WAIT) ||
+                    (state == V_IDX_WAIT) || (state == V_TAB_WAIT);
+    assign awaddr = v_store ? v_out[19:0]+{16'b0,v_lane,2'b00} : {mem_addr[19:2],2'b00};
+    assign wdata = v_store ? v_acc[v_lane] : reg_read_2 << (mem_addr[1:0]*8);
+    assign awvalid = ((state==STORE_REQ)||(state==V_STORE_REQ)) && !aw_done && !rst;
+    assign wvalid = ((state==STORE_REQ)||(state==V_STORE_REQ)) && !w_done && !rst;
+    assign bready = (state==STORE_RESP)||(state==V_STORE_RESP);
         
     //setting up instructions and inputs
     wire [6:0] opcode; // RISC V instructions!!
@@ -152,14 +177,15 @@ module control_unit #(
     reg branch_taken; // beq/bne/blt/bge
     reg is_cfgtab;
     reg is_redsum;
+    reg is_cfgout, is_redsum4;
 
     wire [31:0] alu_result;
 
     assign alu_op2 = use_imm ? immediate : reg_read_2;
-    assign reg_write = (state == RS_DONE) ? rs_acc :
+    assign reg_write = (state==V_DONE) ? v_acc[0] : (state == RS_DONE) ? rs_acc :
                        (state == LOAD_WAIT) ? load_data : (use_lui ? lui_value : alu_result);
     assign reg_we = ((state == EXECUTE) && writes_register && !decode_error && !alu_error) || ((state == LOAD_WAIT) && rvalid && rready && rresp == 2'b00) ||
-                    (state == RS_DONE);
+                    (state == RS_DONE) || (state == V_DONE);
     
     register_file #(
         .NUM_REG(32),
@@ -208,6 +234,8 @@ module control_unit #(
         decode_error = 0;        
         is_cfgtab = 0;
         is_redsum = 0;
+        is_cfgout = 0;
+        is_redsum4 = 0;
 
         case (opcode)
             7'b0110011: begin // r type encoding (takes two registers)
@@ -279,6 +307,10 @@ module control_unit #(
                     is_cfgtab = 1;
                 else if (funct3 == 3'b001)
                     is_redsum = 1;
+                else if (VECTOR_EN && funct3==3'b010 && rd_sel==0 && rs2_sel==0)
+                    is_cfgout=1;
+                else if (VECTOR_EN && funct3==3'b011)
+                    is_redsum4=1;
                 else
                     decode_error = 1;
             end
@@ -304,6 +336,9 @@ module control_unit #(
             rs_acc <= 0;
             rs_tab_addr <= 0;
             rs_idx <= 0;
+            out_base<=0; v_out<=0; v_ptr<=0; v_count<=0; v_table_addr<=0;
+            v_lane<=0; v_buffer<=0;
+            for(integer k=0;k<4;k=k+1) v_acc[k]<=0;
         end
     
         else begin
@@ -334,6 +369,19 @@ module control_unit #(
                     else if (decode_error || alu_error) begin
                         error_reg <= 1;
                         state <= HALT;
+                    end
+                    else if(is_cfgout) begin
+                        out_base<=reg_read_1; pc<=pc+4; state<=READY;
+                    end
+                    else if(is_redsum4) begin
+                        if(reg_read_1[1:0]!=0 || tab_base[3:0]!=0 || out_base[1:0]!=0) begin
+                            error_reg<=1; state<=HALT;
+                        end else begin
+                            v_out<=out_base; v_ptr<=reg_read_1; v_count<=reg_read_2;
+                            v_lane<=0; aw_done<=0; w_done<=0;
+                            for(integer k=0;k<4;k=k+1) v_acc[k]<=0;
+                            state<=(reg_read_2==0)?V_STORE_REQ:V_IDX_ADDR;
+                        end
                     end
                     else if (is_cfgtab) begin // cache invalidation is driven combinationally
                         tab_base <= reg_read_1;
@@ -464,6 +512,58 @@ module control_unit #(
                     state <= READY;
                 end
 
+                V_IDX_ADDR: if(arvalid && arready) state<=V_IDX_WAIT;
+                V_IDX_WAIT: if(rvalid && rready) begin
+                    if(rresp!=0 || rdata[31:12]!=0) begin error_reg<=1;state<=HALT;end
+                    else begin
+                        v_table_addr<=tab_base+{rdata[27:0],4'b0};
+                        v_ptr<=v_ptr+4;v_lane<=0;
+                        state<=(VECTOR_LANES==4)?V_WIDE_ADDR:V_TAB_ADDR;
+                    end
+                end
+                V_TAB_ADDR: if(arvalid && arready) state<=V_TAB_WAIT;
+                V_TAB_WAIT: if(rvalid && rready) begin
+                    if(rresp!=0) begin error_reg<=1;state<=HALT;end
+                    else begin
+                        v_acc[v_lane]<=v_acc[v_lane]+rdata;
+                        if(v_lane!=3) begin v_lane<=v_lane+1;state<=V_TAB_ADDR;end
+                        else begin
+                            v_count<=v_count-1;v_lane<=0;
+                            state<=(v_count==1)?V_STORE_REQ:V_IDX_ADDR;
+                        end
+                    end
+                end
+                V_WIDE_ADDR: if(vec_arvalid && vec_arready) state<=V_WIDE_WAIT;
+                V_WIDE_WAIT: if(vec_rvalid && vec_rready) begin
+                    if(vec_rresp!=0) begin error_reg<=1;state<=HALT;end
+                    else if(PARALLEL_ACCUM) begin
+                        // Four feature sums updated on the SAME edge.
+                        for(integer k=0;k<4;k=k+1)
+                            v_acc[k]<=v_acc[k]+vec_rdata[32*k+:32];
+                        v_count<=v_count-1;v_lane<=0;
+                        state<=(v_count==1)?V_STORE_REQ:V_IDX_ADDR;
+                    end else begin v_buffer<=vec_rdata;v_lane<=0;state<=V_ACCUM;end
+                end
+                V_ACCUM: begin
+                    // Same wide memory, one accumulator update per cycle.
+                    v_acc[v_lane]<=v_acc[v_lane]+v_buffer[32*v_lane+:32];
+                    if(v_lane!=3) v_lane<=v_lane+1;
+                    else begin
+                        v_count<=v_count-1;v_lane<=0;
+                        state<=(v_count==1)?V_STORE_REQ:V_IDX_ADDR;
+                    end
+                end
+                V_STORE_REQ: begin
+                    if(awvalid && awready) aw_done<=1;
+                    if(wvalid && wready) w_done<=1;
+                    if(aw_done && w_done) state<=V_STORE_RESP;
+                end
+                V_STORE_RESP: if(bvalid && bready) begin
+                    if(bresp!=0) begin error_reg<=1;state<=HALT;end
+                    else if(v_lane==3) state<=V_DONE;
+                    else begin v_lane<=v_lane+1;aw_done<=0;w_done<=0;state<=V_STORE_REQ;end
+                end
+                V_DONE: begin pc<=pc+4;state<=READY;end
                 HALT: begin
                     state <= HALT;
                 end
@@ -502,7 +602,7 @@ module control_unit #(
     reg [31:0] load_data;
     
     assign shifted_data = rdata >> (mem_addr[1:0] * 8);
-    assign wstrb = store_strb;
+    assign wstrb = v_store ? 4'b1111 : store_strb;
     always_comb begin
         load_data = 0;
         branch_taken = 0;
